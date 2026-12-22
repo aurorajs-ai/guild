@@ -28,7 +28,7 @@ tests.
 
 ## 4. Readiness
 
-- [ ] 4.1 Implement the check of Backlog.md, OpenSpec and Guild versions; verify with tests for absent, different and correct versions
+- [ ] 4.1 Implement the check of Backlog.md, OpenSpec, Guild and the minimum Claude Code version (2.1.139); verify with tests for absent, different, old and correct versions
 - [ ] 4.2 Implement the check of Superpowers from a recorded plugin list; verify absent, disabled, old, newer, several scopes and `claude` not found
 - [ ] 4.3 Implement the local identity of the developer; verify absent, unknown and valid identities
 - [ ] 4.4 Implement `guild check` with text, `--repo`, `--json` and exit code; verify every scenario of the `readiness-check` spec that concerns the command

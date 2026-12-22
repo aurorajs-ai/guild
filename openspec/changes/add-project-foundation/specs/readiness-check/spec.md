@@ -47,6 +47,14 @@ Superpowers is installed, enabled and not older than the version tested with Gui
 - **WHEN** the installed Superpowers is newer than the tested version
 - **THEN** it is accepted
 
+### Requirement: Minimum Claude Code version
+`guild check` SHALL verify that the installed Claude Code is not older than the minimum version that
+Guild needs.
+
+#### Scenario: Old Claude Code
+- **WHEN** the installed Claude Code is older than the minimum version
+- **THEN** both versions and the command that updates it are shown
+
 ### Requirement: Warning at session start
 When a Claude Code session starts and a required tool is missing, Guild SHALL warn the developer that
 it will not work and show the install command for each one. The session MUST remain usable.

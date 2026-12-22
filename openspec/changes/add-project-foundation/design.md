@@ -96,7 +96,8 @@ The hook entry starts Node without a shell, so quoting, Git Bash and PowerShell 
 }
 ```
 
-The `args` form needs Claude Code 2.1.139 or later. The program answers with one JSON object:
+The `args` form needs Claude Code 2.1.139 or later. An older version may not run the hook at
+all, so `guild check` also verifies it. The program answers with one JSON object:
 `systemMessage` is shown to the developer and `hookSpecificOutput.additionalContext` reaches Claude.
 Inside a worktree `CLAUDE_PROJECT_DIR` can name another checkout, so the program takes the current
 directory from its input.
