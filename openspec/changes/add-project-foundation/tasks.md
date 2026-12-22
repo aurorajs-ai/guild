@@ -7,10 +7,7 @@ tests.
 
 - [x] 1.1 Create the TypeScript package `@aurorajs.dev/guild` with the `guild` command and Vitest; verify that the build, the tests and `guild --version` succeed
 - [x] 1.2 Add a GitHub Actions workflow that builds and tests on macOS, Linux and Windows without WSL; verify with a green run on the three (needs a GitHub repository created by the owner)
-  - Provisional evidence for macOS, accepted by the owner on 2026-12-22: GitHub assigned no macOS runner in
-    several attempts, with `macos-latest` and with `macos-15`. The commands of the workflow pass on a
-    developer Mac (arm64, Node 22.20.0). Linux and Windows are green on GitHub. The macOS job stays in the
-    workflow, and its first green run replaces this note.
+  - First green run on the three systems, with macOS on arm64: run 51180125278, on 2026-12-22.
 - [x] 1.3 Prove on native Windows, macOS and Linux that a `SessionStart` hook can run a Node file of the project; record the exact hook entry in `design.md`
 
 ## 2. Profile
@@ -33,11 +30,11 @@ tests.
 
 ## 4. Readiness
 
-- [ ] 4.1 Implement the check of Backlog.md, OpenSpec, Guild and the minimum Claude Code version (2.1.139); verify with tests for absent, different, old and correct versions
-- [ ] 4.2 Implement the check of Superpowers from a recorded plugin list; verify absent, disabled, old, newer, several scopes and `claude` not found
-- [ ] 4.3 Implement the local identity of the developer; verify absent, unknown and valid identities
-- [ ] 4.4 Implement `guild check` with text, `--repo`, `--json` and exit code; verify every scenario of the `readiness-check` spec that concerns the command
-- [ ] 4.5 Implement `.guild/bootstrap.mjs` and the session-start message; verify without installed packages, with a missing tool, with missing data and with everything available
+- [x] 4.1 Implement the check of Backlog.md, OpenSpec, Guild and the minimum Claude Code version (2.1.139); verify with tests for absent, different, old and correct versions
+- [x] 4.2 Implement the check of Superpowers from a recorded plugin list; verify absent, disabled, old, newer, several scopes and `claude` not found
+- [x] 4.3 Implement the local identity of the developer; verify absent, unknown and valid identities
+- [x] 4.4 Implement `guild check` with text, `--repo`, `--json` and exit code; verify every scenario of the `readiness-check` spec that concerns the command
+- [x] 4.5 Implement `.guild/bootstrap.mjs` and the session-start message; verify without installed packages, with a missing tool, with missing data and with everything available
 
 ## 5. Guided setup
 
