@@ -52,6 +52,7 @@ kept, because it is how a project tries Guild before it is published.
 The commands calculate every change in every repository before they write the first one. A file that
 Guild cannot read stops the command and leaves the project as it was. `update` ignores a path of the
 manifest that is outside of the Guild files, so a wrong manifest cannot remove project files.
+A link that leads outside of the project also stops the command; one that stays inside is followed.
 
 Alternative: a three-way merge like `catalyst upgrade`. Rejected, because it exists to reconcile files
 with two owners, and here there are none.

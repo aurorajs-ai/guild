@@ -8,6 +8,6 @@ import { installation, type Installation } from './installation.js';
 export function update(folder: string): Omit<Installation, 'changes'> {
   const { root, profile } = findProject(folder);
   const { changes, ...report } = installation(root, parseProfile(readFileSync(profile, 'utf8')));
-  applyChanges(changes);
+  applyChanges(root, changes);
   return report;
 }

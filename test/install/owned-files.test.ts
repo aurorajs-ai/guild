@@ -29,7 +29,7 @@ function templates(version: string, files: Record<string, string>): string {
 }
 
 const install = (version: string, files: Record<string, string>) =>
-  applyChanges(ownedFileChanges(repository, templates(version, files), version));
+  applyChanges(repository, ownedFileChanges(repository, templates(version, files), version));
 const read = (path: string) => readFileSync(join(repository, path), 'utf8');
 
 describe('files owned by Guild', () => {

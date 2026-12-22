@@ -45,8 +45,10 @@ export function installation(root: string, profile: Profile): Installation {
   };
 }
 
-/** Normalizes the path of a repository; undefined when it leaves the folder of the project. */
+/** Normalizes the path of a repository; undefined when it is not a place inside the project. */
 export function pathInside(path: string): string | undefined {
+  // A line break would add rules to .gitignore.
+  if (/\p{Cc}/u.test(path)) return undefined;
   if (posix.isAbsolute(path) || win32.isAbsolute(path)) return undefined;
   const normal = posix.normalize(path.replaceAll('\\', '/')).replace(/\/$/, '');
   return normal === '..' || normal.startsWith('../') ? undefined : normal;

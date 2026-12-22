@@ -42,7 +42,7 @@ export async function init(folder: string, { answers, prompter }: InitOptions): 
   const profile = parseProfile(text);
   checkStructure(profile);
   const { changes, ...report } = installation(root, profile);
-  applyChanges(text === recorded ? changes : [{ path, content: text }, ...changes]);
+  applyChanges(root, text === recorded ? changes : [{ path, content: text }, ...changes]);
   return { ...report, missing: missingValues(profile) };
 }
 
