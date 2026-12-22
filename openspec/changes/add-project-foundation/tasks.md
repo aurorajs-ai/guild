@@ -45,7 +45,8 @@ tests.
 
 ## 6. Integration
 
-- [ ] 6.1 Test the complete path (`init`, profile, `check`, `update`) from the packed npm file, with one repository and with three; verify on the three systems
+- [x] 6.1 Test the complete path (`init`, profile, `check`, `update`) from the packed npm file, with one repository and with three; verify on the three systems
+  - Green on the three systems, with macOS on arm64: run 51191035846.
 - [x] 6.2 Check each scenario of the four specs against its test or its manual result; verify that none is left without evidence
 
 ## Workflow follow-up
