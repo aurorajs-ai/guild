@@ -1,0 +1,88 @@
+# Aurora Guild: vision and decisions
+
+Status: draft, agreed in the exploration of 2026-12-22. Nothing is built yet.
+
+## Goal
+
+Aurora Guild is an installable development method for teams that build software with Claude Code.
+It works with any technology. It brings triage, test-driven development, reviews, business rules,
+a shared task board and a dispatcher. It does not bring an application architecture or a code
+generator: each project declares its own.
+
+Guild is a new design. It ports proven pieces of the Aurora Catalyst harness one by one, each with
+its tests. A piece enters only if it makes sense without Catalyst, and its project-specific data
+moves to the project profile.
+
+## Terms
+
+- **Profile**: `.guild/profile.yaml`, the file where a project declares what Guild must know.
+- **Board**: the Backlog.md tasks of the project.
+- **Dispatcher**: the process that gives queued tasks to an agent with no person present.
+- **Coordination repository**: in a project with several repositories, the one that holds the
+  board, the profile and the contracts.
+
+## Decisions
+
+| # | Decision | Reason |
+|---|---|---|
+| 1 | Guild ships as one npm package only | One version for the whole team, and the method is visible in the repository |
+| 2 | Each file has one owner: Guild or the project | `guild update` replaces Guild files without a merge |
+| 3 | Claude Code is the only supported agent | Hooks, skills and sub-agents need no abstraction layer |
+| 4 | GitHub is the only host at first, behind one module | Another host can be added without touching the rest |
+| 5 | A project has one board and one or more code repositories | One model covers a monorepo and several repositories |
+| 6 | A task touches exactly one repository | One task keeps one branch, one pull request and one assignee |
+| 7 | Backlog.md 2, OpenSpec and Superpowers are required | They cover the board, specifications and working discipline |
+| 8 | Missing mandatory data blocks the start of a task that needs it | Without a test command, for example, TDD is not possible |
+| 9 | Statuses: To Do, Queued, In Progress, Blocked, Done | An open pull request stays in In Progress |
+| 10 | The dispatcher is automatic and uses frontier models only | No local-model lane to maintain |
+| 11 | macOS, Linux and native Windows are supported; WSL is not required | Developers keep their current environment |
+
+### Notes on the decisions
+
+**Ownership (2).** Guild owns `.claude/skills/guild-*` and `.guild/method.md`. The project owns
+`CLAUDE.md`, `.guild/profile.yaml` and its own skills. Hook logic stays in the package.
+
+**Repositories (5, 6).** In a monorepo the list has one entry with path `.`. With several
+repositories, the code repositories are cloned inside the coordination repository. Guild's
+files are installed in every repository: measured with Claude Code 2.1.355, a session opened in a nested
+repository reads the parent `CLAUDE.md` but not the parent skills or hooks. Work that crosses
+repositories becomes a parent task with one subtask per repository.
+
+**Dependencies (7).** Backlog.md and OpenSpec are npm dependencies with a pinned version.
+Superpowers is a Claude Code plugin that each developer installs. A check at session start warns that
+Guild will not work and prints the install command for whatever is missing. If Superpowers and Guild
+disagree, Guild wins.
+
+**Missing data (8).** The message names the missing value, who must answer and how to resolve it.
+Exploration and planning stay available.
+
+**Statuses (9).** Blocked means that a person must act; it always carries a reason. A task that waits
+for another one stays in To Do. Only the assignee's machine changes a task, with one exception: any
+session of the team can move an abandoned In Progress task to Blocked.
+
+**Dispatcher (10, 11).** The core is one Node program. Only the automatic start differs: `launchd`,
+`systemd` and Windows Task Scheduler. Each machine runs only the tasks of its own developer. A person
+always decides the merge.
+
+**Windows (11).** Hooks and commands are written in Node, not Bash. No feature requires symbolic
+links. Tests run on the three systems.
+
+## Defaults not explicitly confirmed
+
+- An In Progress task with no activity for three working days moves to Blocked. The profile can change
+  the period. Activity is a task edit, a commit on its branch or movement in its pull request.
+- A task moves to Done when Guild detects, at session start or with `guild sync`, that its pull
+  request was merged.
+
+## Roadmap
+
+1. **Foundation**: `guild init`, `/guild-setup`, profile, `guild check`, `guild update`.
+2. **Method**: triage, TDD, reviews, business rules and processes.
+3. **Board**: statuses, several developers, one or more repositories.
+4. **Dispatcher**: queue, worktrees, agent runs and automatic start on the three systems.
+
+Changes 1 to 3 are tried in a real project before change 4 is finished.
+
+## Open questions
+
+- License of any Superpowers or Catalyst text that is adapted.
