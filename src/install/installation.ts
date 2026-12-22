@@ -22,15 +22,9 @@ export interface Installation {
 
 /** Calculates the files of Guild in the repository of the profile and in each cloned repository. */
 export function installation(root: string, profile: Profile): Installation {
-  const repositories = (profile.repos ?? []).map(({ id, path }) => ({
-    id,
-    path: path ? pathInside(path) : undefined,
-  }));
-  const nested = repositories.filter(({ path }) => path !== '.');
+  const nested = nestedRepositories(profile);
   const paths = nested.flatMap(({ path }) => path ?? []);
-  const cloned = nested.flatMap(({ id, path }) =>
-    path && existsSync(join(root, path, '.git')) ? [{ id, path }] : [],
-  );
+  const cloned = clonesOf(root, profile);
 
   return {
     changes: [
@@ -43,6 +37,19 @@ export function installation(root: string, profile: Profile): Installation {
     installed: ['.', ...cloned.map(({ path }) => path)],
     notCloned: nested.filter((repo) => !cloned.some(({ id }) => id === repo.id)).map(({ id }) => id),
   };
+}
+
+/** Lists the nested repositories of a project that are on this machine. */
+export function clonesOf(root: string, profile: Profile): { id: string; path: string }[] {
+  return nestedRepositories(profile).flatMap(({ id, path }) =>
+    path && existsSync(join(root, path, '.git')) ? [{ id, path }] : [],
+  );
+}
+
+function nestedRepositories(profile: Profile): { id: string; path: string | undefined }[] {
+  return (profile.repos ?? [])
+    .map(({ id, path }) => ({ id, path: path ? pathInside(path) : undefined }))
+    .filter(({ path }) => path !== '.');
 }
 
 /** Normalizes the path of a repository; undefined when it is not a place inside the project. */

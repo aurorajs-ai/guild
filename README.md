@@ -7,6 +7,8 @@ Guild is in development and is not published to npm yet.
 
 - Git, and Node 22.20 or later. The code of your project can use any technology.
 - Claude Code 2.1.139 or later.
+- Superpowers 7.0.2 or later, a Claude Code plugin that each developer installs:
+  `claude plugin install superpowers@claude-plugins-official`.
 - macOS, Linux or Windows. WSL is not required.
 
 ## Install
@@ -56,6 +58,28 @@ npx guild init --answers answers.yaml
 ```
 
 If a structural answer is absent and there is no terminal, the command fails and writes nothing.
+
+## Check
+
+Each developer says once who they are, with their identifier in the team. Git ignores the answer:
+
+```sh
+npx guild identity ana
+```
+
+Then this command says whether each repository is ready, what is missing, who must answer it and the
+command that solves it:
+
+```sh
+npx guild check
+```
+
+`--repo <id>` checks one repository and `--json` prints the result for another program. The exit code is
+zero only when everything that was checked is ready. A tool that could not be checked counts as not
+ready; an absent identity does not.
+
+When a Claude Code session starts, Guild shows a message if a tool or a mandatory value is missing. It
+never stops the session.
 
 ## Update
 
