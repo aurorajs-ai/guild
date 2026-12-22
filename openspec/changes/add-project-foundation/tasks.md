@@ -29,7 +29,7 @@ tests.
 - [x] 3.3 Implement `guild init` with questions and with an answers file; verify the scenarios of one repository, several, one not cloned and a missing answer without a terminal
 - [x] 3.4 Implement `guild update` in every cloned repository; verify that the profile and the project text do not change
 - [x] 3.5 Document installation and update in `README.md`; verify by following it in an empty temporary project
-- [ ] 3.6 Install `.guild/status-line.mjs`, moved from `.claude/scripts/` of this repository, and its settings entry; verify with tests on settings without a status line, with another one and on a second run, and on the three systems that the entry runs
+- [x] 3.6 Install `.guild/status-line.mjs`, moved from `.claude/scripts/` of this repository, and its settings entry; verify with tests on settings without a status line, with another one and on a second run, and on the three systems that the entry runs
 
 ## 4. Readiness
 
