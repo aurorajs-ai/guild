@@ -86,9 +86,27 @@ Writes keep the comments and the order of the file.
 
 ### 4. Bootstrap file for hooks
 
-The hook runs `node .guild/bootstrap.mjs session-start` from the project directory. The file is
-versioned and has no dependencies. If it can resolve the package it delegates to it; otherwise it
-prints that Guild is not installed and the install command, chosen from the lockfile present.
+The hook entry starts Node without a shell, so quoting, Git Bash and PowerShell do not matter:
+
+```json
+{
+  "type": "command",
+  "command": "node",
+  "args": ["${CLAUDE_PROJECT_DIR}/.guild/bootstrap.mjs", "session-start"]
+}
+```
+
+The `args` form needs Claude Code 2.1.139 or later. The program answers with one JSON object:
+`systemMessage` is shown to the developer and `hookSpecificOutput.additionalContext` reaches Claude.
+Inside a worktree `CLAUDE_PROJECT_DIR` can name another checkout, so the program takes the current
+directory from its input.
+
+Proven in a real session: macOS, Claude Code 2.1.355, with a space in the path. Native Windows and
+Linux are still to be proven.
+
+`bootstrap.mjs` is versioned and has no dependencies. If it can resolve the package it delegates to it;
+otherwise it prints that Guild is not installed and the install command, chosen from the lockfile
+present.
 
 Alternative: run `npx guild` directly. Rejected: right after a clone, or in a new worktree, the package
 does not exist, and that is precisely the case that must be explained.
