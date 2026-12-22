@@ -8,6 +8,7 @@ import { init } from './install/init.js';
 import { terminal } from './install/terminal.js';
 import { update } from './install/update.js';
 import { packageVersion } from './package.js';
+import { answer, next, postpone, skip, verify } from './setup/interview.js';
 
 const USAGE = `Usage: guild <command> [options]
 
@@ -19,6 +20,12 @@ Commands:
     --repo <id>       Check only one repository
     --json            Print the result as JSON
   identity <id>  Record which person of the team works in these clones
+  profile    Complete the profile. /guild-setup uses these commands
+    next [--repo <id>]            Print the next missing value as JSON
+    set <key> <answer>...         Record an answer; --none records an empty list
+    pending <key> <person>        Record who must answer
+    skip <key> <reason>           Record that a repository has no such command
+    verify <key> [<command>]      Run a command in its repository and record it if it starts
 
 Options:
   --version  Print the Guild version
@@ -38,6 +45,7 @@ const COMMANDS: Record<string, Command> = {
   update: runUpdate,
   check: runCheck,
   identity: runIdentity,
+  profile: runProfile,
   // Used by `.guild/bootstrap.mjs`, so the help does not name it.
   'session-start': runSessionStart,
 };
@@ -112,6 +120,50 @@ function runIdentity(args: string[], { out }: Output): void {
   if (id === undefined || positionals.length > 1) throw new Error('Usage: guild identity <id>');
   setDeveloper(process.cwd(), id);
   out(`@${id} works in the clones of this project.\n`);
+}
+
+const PROFILE_USAGE: Record<string, string> = {
+  next: '[--repo <id>]',
+  set: '<key> <answer>...',
+  pending: '<key> <person>',
+  skip: '<key> <reason>',
+  verify: '<key> [<command>]',
+};
+
+async function runProfile([action = '', ...args]: string[], output: Output): Promise<void> {
+  const usage = (name: string): Error =>
+    new Error(`Usage: guild profile ${name} ${PROFILE_USAGE[name]}`);
+  const folder = process.cwd();
+
+  if (action === 'next') {
+    const { values } = parseArgs({ args, options: { repo: { type: 'string' } } });
+    output.out(`${JSON.stringify(next(folder, values.repo), null, 2)}\n`);
+    return;
+  }
+  if (!Object.hasOwn(PROFILE_USAGE, action)) {
+    throw new Error(Object.keys(PROFILE_USAGE).map((name) => usage(name).message).join('\n'));
+  }
+
+  const { values, positionals } = parseArgs({
+    args,
+    options: action === 'set' ? { none: { type: 'boolean' } } : {},
+    allowPositionals: true,
+  });
+  const [key, second, ...rest] = positionals;
+  if (key === undefined) throw usage(action);
+
+  if (action === 'set') {
+    answer(folder, key, positionals.slice(1), values.none === true);
+  } else if (action === 'verify') {
+    if (rest.length > 0) throw usage(action);
+    const exitCode = await verify(folder, key, second, output);
+    output.out(`The command started and ended with exit code ${exitCode}.\n`);
+  } else {
+    if (second === undefined || rest.length > 0) throw usage(action);
+    if (action === 'pending') postpone(folder, key, second);
+    else skip(folder, key, second);
+  }
+  output.out(`${key} is recorded.\n`);
 }
 
 async function runSessionStart(args: string[], { out }: Output): Promise<void> {

@@ -1,0 +1,49 @@
+import { spawn } from 'node:child_process';
+import type { Readable } from 'node:stream';
+
+/**
+ * Runs a command of the profile in the shell of the system, because the project wrote it for that shell,
+ * and shows its output while it runs.
+ */
+export function runCommand(
+  command: string,
+  folder: string,
+  { out, err }: { out(text: string): void; err(text: string): void },
+): Promise<{ started: boolean; exitCode: number }> {
+  return new Promise((resolve, reject) => {
+    // Without input, a command that asks something ends instead of waiting forever.
+    const child = spawn(command, { cwd: folder, shell: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    let errors = '';
+    const show = (stream: Readable, write: (text: string) => void): void => {
+      stream.setEncoding('utf8').on('data', write);
+    };
+    show(child.stdout, out);
+    show(child.stderr, (text) => {
+      errors = (errors + text).slice(-10_000);
+      err(text);
+    });
+    child.on('error', reject);
+    child.on('close', (code) => {
+      // A signal has no code, and only a command that started can receive one.
+      const exitCode = code ?? 1;
+      const started =
+        process.platform === 'win32'
+          ? startedOnWindows(command, exitCode, errors)
+          : exitCode !== 127 && exitCode !== 126;
+      resolve({ started, exitCode });
+    });
+  });
+}
+
+/**
+ * For an unknown command, `cmd.exe` ends with 9009 or 1. With 1 only its message tells the difference. The
+ * message is translated, but in every language it starts with the name of the command in quotes.
+ */
+function startedOnWindows(command: string, exitCode: number, errors: string): boolean {
+  if (exitCode === 9009) return false;
+  if (exitCode !== 1) return true;
+  return !errors.split(/\r?\n/).some((line) => {
+    const name = /^(['"])(.+?)\1 /.exec(line)?.[2];
+    return name !== undefined && command.includes(name);
+  });
+}

@@ -59,6 +59,30 @@ npx guild init --answers answers.yaml
 
 If a structural answer is absent and there is no terminal, the command fails and writes nothing.
 
+## Complete the profile
+
+Open Claude Code in the repository that holds the profile and run:
+
+```text
+/guild-setup
+```
+
+It reads the project, proposes each missing value and records it when you confirm. It asks before it runs
+a command of your project. You can stop at any point: the next run continues with the first missing
+value. `/guild-setup back` asks only for the data of the repository `back`.
+
+The skill records the answers with `npx guild profile`, which also works without Claude Code:
+
+| Command | Use |
+|---|---|
+| `next [--repo <id>]` | Print the next missing value as JSON |
+| `set <key> <answer>...` | Record an answer; one argument for each item of a list, or `--none` |
+| `pending <key> <person>` | Record who must answer a value that nobody knows yet |
+| `skip <key> <reason>` | Record that a repository has no such command |
+| `verify <key> [<command>]` | Run a command in its repository and record it if it starts |
+
+The terms are written as `"SKU=One product"` and the dates as `"2027-01-31=Launch"`.
+
 ## Check
 
 Each developer says once who they are, with their identifier in the team. Git ignores the answer:
