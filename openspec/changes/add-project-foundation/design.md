@@ -107,8 +107,9 @@ all, so `guild check` also verifies it. The program answers with one JSON object
 Inside a worktree `CLAUDE_PROJECT_DIR` can name another checkout, so the program takes the current
 directory from its input.
 
-Proven in a real session: macOS, Claude Code 2.1.355, with a space in the path. Native Windows and
-Linux are still to be proven.
+Proven in real sessions with a space in the path: macOS with Claude Code 2.1.355 and 2.1.356, and native
+Windows and Linux with 2.1.356. The workflow repeats the proof with `test/real-session.mjs`, which needs no
+credentials because Claude Code runs the hook before it asks for a login.
 
 `bootstrap.mjs` is versioned and has no dependencies. If it can resolve the package it delegates to it;
 otherwise it prints that Guild is not installed and the install command, chosen from the lockfile
