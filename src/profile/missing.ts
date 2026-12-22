@@ -36,12 +36,17 @@ export function missingValues(profile: Profile): MissingValue[] {
   ];
 }
 
+/** Reads a value of the profile, or of one repository, from its key in the schema. */
+export function valueAt(source: object, key: string): unknown {
+  return key
+    .split('.')
+    .reduce<unknown>((at, name) => (at as Record<string, unknown> | null)?.[name], source);
+}
+
 function unanswered(scope: ValueDefinition['scope'], source: object): ValueDefinition[] {
   return PROFILE_VALUES.filter((value) => {
     if (value.scope !== scope || !value.mandatory) return false;
-    const answer = value.key
-      .split('.')
-      .reduce<unknown>((at, name) => (at as Record<string, unknown> | null)?.[name], source);
+    const answer = valueAt(source, value.key);
     // An empty list says "there are none", but a project always has a team and a repository.
     const needsOne = value.type === 'people' || value.type === 'repositories';
     return answer == null || (needsOne && (answer as unknown[]).length === 0);

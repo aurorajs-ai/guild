@@ -35,7 +35,8 @@ function profileIn(repository: string): string {
   return join(repository, '.guild', 'profile.yaml');
 }
 
-function repositoryOf(folder: string): { current: string; main: string } {
+/** Finds the current checkout of a folder and the main checkout of its repository. */
+export function repositoryOf(folder: string): { current: string; main: string } {
   let output: string;
   try {
     output = execFileSync(

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-const script = fileURLToPath(new URL('../.claude/scripts/status-line.mjs', import.meta.url));
+const script = fileURLToPath(new URL('../templates/guild/status-line.mjs', import.meta.url));
 
 let folder: string;
 

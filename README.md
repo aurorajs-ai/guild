@@ -1,0 +1,81 @@
+# Aurora Guild
+
+An installable, technology-agnostic development method for teams that build software with Claude Code.
+Guild is in development and is not published to npm yet.
+
+## Requirements
+
+- Git, and Node 22.20 or later. The code of your project can use any technology.
+- Claude Code 2.1.139 or later.
+- macOS, Linux or Windows. WSL is not required.
+
+## Install
+
+Until Guild is published, create its package from a clone of this repository:
+
+```sh
+npm ci
+npm run build
+npm pack
+```
+
+In the repository of your project, install that file and start the installation:
+
+```sh
+npm install --save-dev /path/to/aurorajs.dev-guild-0.0.0.tgz
+npx guild init
+```
+
+`guild init` asks for the name of the project, the team, its lead and the code repositories. Then it
+lists the data that is still missing. Commit the files that it wrote.
+
+### Several repositories
+
+Run `guild init` in the coordination repository, the one that holds the profile, with the code
+repositories cloned inside it. Guild installs its files in each clone. If you clone another one later,
+run `guild init` again: it keeps the recorded answers.
+
+While Guild is not published, the code repositories declare a version that npm cannot find yet. Install
+the file of the package in each of them too, before `guild init`.
+
+### Without questions
+
+Write the answers in a file with the format of [the profile](docs/profile.md):
+
+```yaml
+schema: 1
+project: { name: shop, lead: ana }
+team:
+  - { id: ana, name: Ana, github: ana-dev }
+repos:
+  - { id: shop, path: ., owner: ana }
+```
+
+```sh
+npx guild init --answers answers.yaml
+```
+
+If a structural answer is absent and there is no terminal, the command fails and writes nothing.
+
+## Update
+
+Install the new version in the repository that holds the profile, and run:
+
+```sh
+npx guild update
+```
+
+It replaces the files of Guild in every cloned repository. Then install the packages of each code
+repository and commit the changes.
+
+## What Guild writes
+
+| File | Owner |
+|---|---|
+| `.guild/manifest.json`, `.guild/method.md`, `.guild/bootstrap.mjs`, `.guild/status-line.mjs` | Guild |
+| `.claude/skills/guild-*` | Guild |
+| `.guild/profile.yaml`, `.guild/link.yaml` | Your project |
+| `.guild/local.yaml` | Each developer; Git ignores it |
+
+In `package.json`, `.gitignore`, `CLAUDE.md` and `.claude/settings.json` Guild changes only its own
+entries. If your project already has a status line, Guild keeps it.

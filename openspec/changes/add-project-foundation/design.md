@@ -45,6 +45,15 @@ the status line whose command runs `.guild/status-line.mjs`,
 the `@aurorajs.dev/guild` dependency, a marked block in `.gitignore` and the line `@.guild/method.md`
 in `CLAUDE.md`.
 
+The JSON files are edited in place with `jsonc-parser`, so the rest of the text keeps its format; only the
+entry beside a new hook can be formatted again. A Guild dependency that points to a file or an address is
+kept, because it is how a project tries Guild before it is published.
+
+The commands calculate every change in every repository before they write the first one. A file that
+Guild cannot read stops the command and leaves the project as it was. `update` ignores a path of the
+manifest that is outside of the Guild files, so a wrong manifest cannot remove project files.
+A link that leads outside of the project also stops the command; one that stays inside is followed.
+
 Alternative: a three-way merge like `catalyst upgrade`. Rejected, because it exists to reconcile files
 with two owners, and here there are none.
 
@@ -89,6 +98,9 @@ Writes keep the comments and the order of the file.
 An empty list is an answer: it says that there are none. `team` and `repos` are the exception, because
 a project has at least one of each. The commands of a repository are `install`, `build`, `test` and
 `format`. A write keeps comments and order, but it normalizes the spaces inside `[ ]` and `{ }`.
+
+The answers file of `guild init` has the format of the profile, so there is no second format. In an
+installed project its values only fill what has no answer.
 
 ### 4. Bootstrap file for hooks
 
@@ -148,8 +160,8 @@ the path, the report says that Superpowers could not be checked; it does not say
 
 ### 8. Technology of the package
 
-TypeScript compiled to ES modules, Node 22.20 or later, Vitest, and the `yaml` and `@clack/prompts`
-libraries. Arguments use `parseArgs` of Node. Tests create real temporary Git repositories.
+TypeScript compiled to ES modules, Node 22.20 or later, Vitest, and the `yaml`, `jsonc-parser` and
+`@clack/prompts` libraries. Arguments use `parseArgs` of Node. Tests create real temporary Git repositories.
 
 ### 9. Status line
 

@@ -1,4 +1,4 @@
-// Status line of Claude Code, ported from Catalyst to Node so that it also works on native Windows.
+// Status line of Claude Code. Guild owns this file: `guild update` replaces it.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
