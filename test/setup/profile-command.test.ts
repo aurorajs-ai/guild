@@ -42,7 +42,8 @@ const next = (cwd: string, ...args: string[]) => JSON.parse(done(cwd, 'next', ..
 const profile = (shop: string) => parseProfile(read(shop, '.guild/profile.yaml'));
 
 describe('guild profile', () => {
-  it('completes a profile from start to end, in the order of the interview', async () => {
+  // It starts about thirty processes, which took 12 seconds on Windows.
+  it('completes a profile from start to end, in the order of the interview', { timeout: 60_000 }, async () => {
     const shop = await project(folder, STRUCTURE);
     const answers: Record<string, string[]> = {
       'project.purpose': ['set', 'Sell "spare" parts & more'],
