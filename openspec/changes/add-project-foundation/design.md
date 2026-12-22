@@ -144,9 +144,20 @@ returns the first missing value.
 Alternative: let the skill edit the YAML. Rejected, because its behavior could not be tested and an
 invalid profile would be found later.
 
-`verify` runs the command in its repository. "Cannot start" means that the shell does not find it (exit
-code 127 on POSIX, 9009 or 1 with an unknown-command error on Windows). Any other exit code proves that
-the command exists.
+`next` skips the values that already have a recorded person and returns them in `pending`, so an interview
+in which nobody knows an answer still ends. The skill asks once more for those of the current developer.
+
+Answers are words and not JSON, because quotes inside an argument do not survive every shell: a list is one
+argument for each item, `--none` is the empty list, and a term is `term=meaning`. The team and the list of
+repositories change with `guild init`.
+
+`verify` receives the proposed command and records it only if it starts, so a command that does not exist is
+never an answer. "Cannot start" means that the shell does not find it or cannot run it: exit codes 127 and
+126 on POSIX; on Windows 9009, or 1 with the message of `cmd.exe`, which in every language starts with the
+name in quotes. Any other exit code proves that the command exists. Two limits follow:
+
+- `npm run missing` starts and fails, because npm exists. The skill reads the output to detect it.
+- On Windows a wrong path, such as `.\missing\tool`, ends with 1 and another message, and it counts as started.
 
 ### 6. Running other programs on Windows
 
