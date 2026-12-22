@@ -40,15 +40,13 @@ tests.
 
 - [x] 5.1 Implement `guild profile next`, `set`, `pending` and `skip`; verify with a test that completes a profile from start to end and one that resumes it
 - [x] 5.2 Implement `guild profile verify`; verify on the three systems a command that passes, one that fails and one that does not exist
-  - Provisional evidence for macOS, accepted by the owner: GitHub assigned no arm64 runner in two attempts of
-    run 51183960561, where Linux and Windows are green. All tests pass on a developer Mac (arm64, Node
-    26.13.0). The first green macOS run on GitHub that includes these tests replaces this note.
+  - Green on the three systems, with macOS on arm64: run 51190374662.
 - [x] 5.3 Write the `/guild-setup` skill; verify by hand an existing project, an interrupted interview, an empty project and a single repository, and record the results in the change
 
 ## 6. Integration
 
 - [ ] 6.1 Test the complete path (`init`, profile, `check`, `update`) from the packed npm file, with one repository and with three; verify on the three systems
-- [ ] 6.2 Check each scenario of the four specs against its test or its manual result; verify that none is left without evidence
+- [x] 6.2 Check each scenario of the four specs against its test or its manual result; verify that none is left without evidence
 
 ## Workflow follow-up
 
