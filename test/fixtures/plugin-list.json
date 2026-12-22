@@ -1,0 +1,33 @@
+[
+  {
+    "id": "example-plugin@example-marketplace",
+    "version": "unknown",
+    "scope": "user",
+    "enabled": false,
+    "installPath": "/home/ana/.claude/plugins/cache/example-marketplace/example-plugin/unknown",
+    "installedAt": "2026-04-16T10:58:51.500Z",
+    "lastUpdated": "2026-04-16T10:58:51.500Z",
+    "projectEnabled": false
+  },
+  {
+    "id": "superpowers@claude-plugins-official",
+    "version": "7.0.2",
+    "scope": "user",
+    "enabled": true,
+    "installPath": "/home/ana/.claude/plugins/cache/claude-plugins-official/superpowers/7.0.2",
+    "installedAt": "2026-04-16T10:53:10.727Z",
+    "lastUpdated": "2026-11-13T17:19:29.268Z",
+    "projectEnabled": false
+  },
+  {
+    "id": "superpowers@claude-plugins-official",
+    "version": "6.3.0",
+    "scope": "project",
+    "enabled": true,
+    "installPath": "/home/ana/.claude/plugins/cache/claude-plugins-official/superpowers/6.3.0",
+    "installedAt": "2026-08-31T09:19:45.617Z",
+    "lastUpdated": "2026-08-31T09:19:45.617Z",
+    "projectPath": "/projects/other",
+    "projectEnabled": false
+  }
+]

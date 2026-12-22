@@ -1,4 +1,5 @@
 import jsonc from 'jsonc-parser';
+import { GUILD_PACKAGE as PACKAGE } from '../package.js';
 import { SESSION_START_HOOK } from '../session-start-hook.js';
 
 /*
@@ -9,7 +10,6 @@ import { SESSION_START_HOOK } from '../session-start-hook.js';
 type Text = string | undefined;
 type Json = Record<string, unknown>;
 
-const PACKAGE = '@aurorajs.dev/guild';
 const METHOD_REFERENCE = '@.guild/method.md';
 const STATUS_LINE = { type: 'command', command: 'node .guild/status-line.mjs' } as const;
 

@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { check } from './check/check.js';
+import { setDeveloper } from './check/identity.js';
+import { reportText, sessionStartMessage } from './check/report.js';
 import { init } from './install/init.js';
 import { terminal } from './install/terminal.js';
 import { update } from './install/update.js';
@@ -12,6 +15,10 @@ Commands:
   init       Install Guild in this project, or complete its installation
     --answers <file>  Read the answers from a file with the format of the profile
   update     Replace the files of Guild in every cloned repository
+  check      Say whether each repository is ready, and what is missing
+    --repo <id>       Check only one repository
+    --json            Print the result as JSON
+  identity <id>  Record which person of the team works in these clones
 
 Options:
   --version  Print the Guild version
@@ -23,9 +30,17 @@ export interface Output {
   err(text: string): void;
 }
 
-type Command = (args: string[], output: Output) => void | Promise<void>;
+/** A command returns its exit code, or nothing when it is zero. */
+type Command = (args: string[], output: Output) => void | Promise<void | number>;
 
-const COMMANDS: Record<string, Command> = { init: runInit, update: runUpdate };
+const COMMANDS: Record<string, Command> = {
+  init: runInit,
+  update: runUpdate,
+  check: runCheck,
+  identity: runIdentity,
+  // Used by `.guild/bootstrap.mjs`, so the help does not name it.
+  'session-start': runSessionStart,
+};
 
 /** Runs the command and returns its exit code. */
 export async function run(args: readonly string[], output: Output): Promise<number> {
@@ -45,8 +60,7 @@ export async function run(args: readonly string[], output: Output): Promise<numb
   }
 
   try {
-    await COMMANDS[first]?.(rest, output);
-    return 0;
+    return (await COMMANDS[first]?.(rest, output)) ?? 0;
   } catch (error) {
     output.err(`guild: ${(error as Error).message}\n`);
     return 1;
@@ -80,4 +94,28 @@ function runUpdate(args: string[], { out }: Output): void {
   const { installed, notCloned } = update(process.cwd());
   out(`Guild ${packageVersion()} is updated in: ${installed.join(', ')}\n`);
   for (const id of notCloned) out(`${id} is not cloned, so it was not updated.\n`);
+}
+
+async function runCheck(args: string[], { out }: Output): Promise<number> {
+  const { values } = parseArgs({
+    args,
+    options: { repo: { type: 'string' }, json: { type: 'boolean' } },
+  });
+  const readiness = await check(process.cwd(), values.repo);
+  out(values.json ? `${JSON.stringify(readiness, null, 2)}\n` : reportText(readiness));
+  return readiness.ready ? 0 : 1;
+}
+
+function runIdentity(args: string[], { out }: Output): void {
+  const { positionals } = parseArgs({ args, options: {}, allowPositionals: true });
+  const [id] = positionals;
+  if (id === undefined || positionals.length > 1) throw new Error('Usage: guild identity <id>');
+  setDeveloper(process.cwd(), id);
+  out(`@${id} works in the clones of this project.\n`);
+}
+
+async function runSessionStart(args: string[], { out }: Output): Promise<void> {
+  parseArgs({ args, options: {} });
+  const message = sessionStartMessage(await check(process.cwd()));
+  if (message) out(`${message}\n`);
 }

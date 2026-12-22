@@ -124,8 +124,10 @@ Proven in real sessions with a space in the path: macOS with Claude Code 2.1.355
 Windows and Linux with 2.1.356. The workflow repeats the proof with `test/real-session.mjs`, which needs no
 credentials because Claude Code runs the hook before it asks for a login.
 
-`bootstrap.mjs` is versioned and has no dependencies. If it can resolve the package it delegates to it;
-otherwise it prints that Guild is not installed and the install command, chosen from the lockfile
+`bootstrap.mjs` is versioned and has no dependencies. If the package is in `node_modules` of the current
+checkout, it runs `guild session-start` and turns its text into the answer of the hook. It ignores the
+packages of a parent folder, because the commands of a nested clone or a worktree do not use them. Without the
+package it prints that Guild is not installed and the install command, chosen from the lockfile
 present.
 
 Alternative: run `npx guild` directly. Rejected: right after a clone, or in a new worktree, the package
@@ -155,7 +157,8 @@ shell of the system, because the project wrote them for it.
 ### 7. Superpowers
 
 The minimum version is a constant of the package. When several installations apply to the repository,
-the check accepts the project if any enabled one reaches the minimum. If the `claude` command is not in
+the check accepts the project if any enabled one reaches the minimum. An installation with `projectPath`
+applies only to that checkout and to the worktrees of its repository. If the `claude` command is not in
 the path, the report says that Superpowers could not be checked; it does not say that it is missing.
 
 ### 8. Technology of the package
@@ -171,6 +174,16 @@ relative path needs no variable that Bash and PowerShell would expand differentl
 
 Claude Code accepts one status line. Guild writes its entry only when the project settings have none, or
 have the one of Guild.
+
+### 10. Meaning of ready
+
+A repository is ready when no required tool has a problem and neither the project nor the repository has a
+missing mandatory value. A tool that could not be checked is a problem, because nobody can say that it
+works. A clone with another version of Guild is a problem of that repository only.
+
+The identity of the developer does not change the result: it says who works in the clone, not whether the
+project can work. `guild identity <id>` records it in `.guild/local.yaml` of every clone of the project on
+the machine. It is read from the main checkout, because Git does not copy an ignored file to a worktree.
 
 ## Risks / Trade-offs
 
