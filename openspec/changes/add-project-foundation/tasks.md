@@ -5,7 +5,7 @@ tests.
 
 ## 1. Package and proof on three systems
 
-- [ ] 1.1 Create the TypeScript package `@aurorajs.dev/guild` with the `guild` command and Vitest; verify that the build, the tests and `guild --version` succeed
+- [x] 1.1 Create the TypeScript package `@aurorajs.dev/guild` with the `guild` command and Vitest; verify that the build, the tests and `guild --version` succeed
 - [ ] 1.2 Add a GitHub Actions workflow that builds and tests on macOS, Linux and Windows without WSL; verify with a green run on the three (needs a GitHub repository created by the owner)
 - [ ] 1.3 Prove on native Windows, macOS and Linux that a `SessionStart` hook can run a Node file of the project; record the exact hook entry in `design.md`
 
