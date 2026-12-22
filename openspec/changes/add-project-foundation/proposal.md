@@ -22,6 +22,8 @@ will read.
   whether a given repository is ready for work.
 - Add a session-start check for Backlog.md, OpenSpec and Superpowers. It warns that Guild will not
   work and prints the install command for each missing tool.
+- Add a status line for Claude Code with the model, folder, branch, changed files and used context. It is
+  installed only where the project has none.
 - Add `guild update`. It replaces the files that Guild owns and leaves project files untouched.
 
 Out of scope: triage and review rules, board statuses, task synchronization and the dispatcher.

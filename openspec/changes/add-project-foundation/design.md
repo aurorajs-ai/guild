@@ -32,7 +32,7 @@ no code yet. Facts measured on 2026-12-22 that shape this design:
 
 | Path | Where | Owner |
 |---|---|---|
-| `.guild/method.md`, `.guild/bootstrap.mjs`, `.guild/manifest.json` | every repository | Guild |
+| `.guild/method.md`, `.guild/bootstrap.mjs`, `.guild/status-line.mjs`, `.guild/manifest.json` | every repository | Guild |
 | `.claude/skills/guild-*` | every repository | Guild |
 | `.guild/profile.yaml` | coordination repository, or the only one | project |
 | `.guild/link.yaml` | each code repository when there are several | project, written by `init` |
@@ -41,6 +41,7 @@ no code yet. Facts measured on 2026-12-22 that shape this design:
 
 `manifest.json` lists the Guild files of the installed version, so `update` knows what to remove. In
 shared files Guild owns recognizable entries only: the hook whose command runs `.guild/bootstrap.mjs`,
+the status line whose command runs `.guild/status-line.mjs`,
 the `@aurorajs.dev/guild` dependency, a marked block in `.gitignore` and the line `@.guild/method.md`
 in `CLAUDE.md`.
 
@@ -150,8 +151,19 @@ the path, the report says that Superpowers could not be checked; it does not say
 TypeScript compiled to ES modules, Node 22.20 or later, Vitest, and the `yaml` and `@clack/prompts`
 libraries. Arguments use `parseArgs` of Node. Tests create real temporary Git repositories.
 
+### 9. Status line
+
+The program is a port to Node of the Catalyst status line, without dependencies, so it works before the
+packages are installed. The entry is `node .guild/status-line.mjs`: a status line has no `args` form, and a
+relative path needs no variable that Bash and PowerShell would expand differently.
+
+Claude Code accepts one status line. Guild writes its entry only when the project settings have none, or
+have the one of Guild.
+
 ## Risks / Trade-offs
 
+- [The project settings win over the personal ones, so the Guild status line hides the one that a
+  developer has in the user settings] → The developer can set another in `.claude/settings.local.json`.
 - [Guild files are repeated in each repository] → They are generated, `update` writes all of them and
   `check` reports different versions.
 - [A code repository depends on the relative position of the coordination clone] → The error names the

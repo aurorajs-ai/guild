@@ -63,6 +63,19 @@ entries.
 - **WHEN** the Claude Code settings already contain hooks of the project
 - **THEN** those hooks are kept and the Guild entry is added
 
+### Requirement: Status line
+Guild SHALL install a Claude Code status line that shows the model, the folder, the Git branch, the number
+of changed files and the used context. When the Claude Code settings of the project already have another
+status line, Guild MUST keep it.
+
+#### Scenario: Project without a status line
+- **WHEN** `guild init` runs in a repository whose settings have no status line
+- **THEN** the settings run the status line of Guild
+
+#### Scenario: Project with its own status line
+- **WHEN** `guild init` or `guild update` runs in a repository whose settings have another status line
+- **THEN** that status line is unchanged
+
 ### Requirement: Repeatable installation
 Running `guild init` in an installed project SHALL keep every answer already recorded and MUST NOT
 duplicate entries.
