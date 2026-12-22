@@ -33,3 +33,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: node dist/bin.js --version
+      - name: Run the hook in a real Claude Code session
+        run: |
+          npm install --global @anthropic-ai/claude-code@2.1.356
+          node test/real-session.mjs
