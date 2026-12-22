@@ -52,7 +52,8 @@ with two owners, and here there are none.
 The profile holds a list of repositories. A single repository is an entry with path `.`. To find the
 project, a command looks for `.guild/profile.yaml` in the repository root; otherwise it follows the
 relative path in `.guild/link.yaml`. A missing coordination clone is an error that names the expected
-path.
+path. The path in `link.yaml` starts at the main checkout of the repository, not at the current worktree,
+because a worktree can be in any folder.
 
 Alternative: a "monorepo" and a "multi-repository" mode. Rejected, because every later feature would
 need two implementations.
@@ -83,6 +84,10 @@ pending:
 One declarative schema defines each value: key, type, mandatory or optional, meaning and scope (project
 or repository). Validation, the missing-data report and the order of the interview all derive from it.
 Writes keep the comments and the order of the file.
+
+An empty list is an answer: it says that there are none. `team` and `repos` are the exception, because
+a project has at least one of each. The commands of a repository are `install`, `build`, `test` and
+`format`. A write keeps comments and order, but it normalizes the spaces inside `[ ]` and `{ }`.
 
 ### 4. Bootstrap file for hooks
 

@@ -15,12 +15,12 @@ tests.
 
 ## 2. Profile
 
-- [ ] 2.1 Define the declarative schema of values with key, type, scope, meaning and mandatory flag; verify with a test that every value named in the `project-profile` spec exists
-- [ ] 2.2 Implement reading and validation with the position of each error; verify with tests for unknown key, duplicated identifier, unknown person and invalid value
-- [ ] 2.3 Implement missing values and their responsible person; verify with tests for the three levels: recorded, repository owner and lead
-- [ ] 2.4 Implement writes that keep comments and order; verify with a test that compares the whole file
-- [ ] 2.5 Implement the search for the project from any repository; verify with tests on one repository, on nested repositories and with a missing coordination clone
-- [ ] 2.6 Document the profile in `docs/profile.md`; verify with a test that validates its example
+- [x] 2.1 Define the declarative schema of values with key, type, scope, meaning and mandatory flag; verify with a test that every value named in the `project-profile` spec exists
+- [x] 2.2 Implement reading and validation with the position of each error; verify with tests for unknown key, duplicated identifier, unknown person and invalid value
+- [x] 2.3 Implement missing values and their responsible person; verify with tests for the three levels: recorded, repository owner and lead
+- [x] 2.4 Implement writes that keep comments and order; verify with a test that compares the whole file
+- [x] 2.5 Implement the search for the project from any repository; verify with tests on one repository, on nested repositories and with a missing coordination clone
+- [x] 2.6 Document the profile in `docs/profile.md`; verify with a test that validates its example
 
 ## 3. Installation
 
