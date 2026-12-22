@@ -6,8 +6,12 @@ tests.
 ## 1. Package and proof on three systems
 
 - [x] 1.1 Create the TypeScript package `@aurorajs.dev/guild` with the `guild` command and Vitest; verify that the build, the tests and `guild --version` succeed
-- [ ] 1.2 Add a GitHub Actions workflow that builds and tests on macOS, Linux and Windows without WSL; verify with a green run on the three (needs a GitHub repository created by the owner)
-- [ ] 1.3 Prove on native Windows, macOS and Linux that a `SessionStart` hook can run a Node file of the project; record the exact hook entry in `design.md`
+- [x] 1.2 Add a GitHub Actions workflow that builds and tests on macOS, Linux and Windows without WSL; verify with a green run on the three (needs a GitHub repository created by the owner)
+  - Provisional evidence for macOS, accepted by the owner on 2026-12-22: GitHub assigned no macOS runner in
+    several attempts, with `macos-latest` and with `macos-15`. The commands of the workflow pass on a
+    developer Mac (arm64, Node 22.20.0). Linux and Windows are green on GitHub. The macOS job stays in the
+    workflow, and its first green run replaces this note.
+- [x] 1.3 Prove on native Windows, macOS and Linux that a `SessionStart` hook can run a Node file of the project; record the exact hook entry in `design.md`
 
 ## 2. Profile
 
