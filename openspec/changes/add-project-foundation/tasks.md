@@ -5,18 +5,22 @@ tests.
 
 ## 1. Package and proof on three systems
 
-- [ ] 1.1 Create the TypeScript package `@aurorajs.dev/guild` with the `guild` command and Vitest; verify that the build, the tests and `guild --version` succeed
-- [ ] 1.2 Add a GitHub Actions workflow that builds and tests on macOS, Linux and Windows without WSL; verify with a green run on the three (needs a GitHub repository created by the owner)
-- [ ] 1.3 Prove on native Windows, macOS and Linux that a `SessionStart` hook can run a Node file of the project; record the exact hook entry in `design.md`
+- [x] 1.1 Create the TypeScript package `@aurorajs.dev/guild` with the `guild` command and Vitest; verify that the build, the tests and `guild --version` succeed
+- [x] 1.2 Add a GitHub Actions workflow that builds and tests on macOS, Linux and Windows without WSL; verify with a green run on the three (needs a GitHub repository created by the owner)
+  - Provisional evidence for macOS, accepted by the owner on 2026-12-22: GitHub assigned no macOS runner in
+    several attempts, with `macos-latest` and with `macos-15`. The commands of the workflow pass on a
+    developer Mac (arm64, Node 22.20.0). Linux and Windows are green on GitHub. The macOS job stays in the
+    workflow, and its first green run replaces this note.
+- [x] 1.3 Prove on native Windows, macOS and Linux that a `SessionStart` hook can run a Node file of the project; record the exact hook entry in `design.md`
 
 ## 2. Profile
 
-- [ ] 2.1 Define the declarative schema of values with key, type, scope, meaning and mandatory flag; verify with a test that every value named in the `project-profile` spec exists
-- [ ] 2.2 Implement reading and validation with the position of each error; verify with tests for unknown key, duplicated identifier, unknown person and invalid value
-- [ ] 2.3 Implement missing values and their responsible person; verify with tests for the three levels: recorded, repository owner and lead
-- [ ] 2.4 Implement writes that keep comments and order; verify with a test that compares the whole file
-- [ ] 2.5 Implement the search for the project from any repository; verify with tests on one repository, on nested repositories and with a missing coordination clone
-- [ ] 2.6 Document the profile in `docs/profile.md`; verify with a test that validates its example
+- [x] 2.1 Define the declarative schema of values with key, type, scope, meaning and mandatory flag; verify with a test that every value named in the `project-profile` spec exists
+- [x] 2.2 Implement reading and validation with the position of each error; verify with tests for unknown key, duplicated identifier, unknown person and invalid value
+- [x] 2.3 Implement missing values and their responsible person; verify with tests for the three levels: recorded, repository owner and lead
+- [x] 2.4 Implement writes that keep comments and order; verify with a test that compares the whole file
+- [x] 2.5 Implement the search for the project from any repository; verify with tests on one repository, on nested repositories and with a missing coordination clone
+- [x] 2.6 Document the profile in `docs/profile.md`; verify with a test that validates its example
 
 ## 3. Installation
 
@@ -25,10 +29,11 @@ tests.
 - [ ] 3.3 Implement `guild init` with questions and with an answers file; verify the scenarios of one repository, several, one not cloned and a missing answer without a terminal
 - [ ] 3.4 Implement `guild update` in every cloned repository; verify that the profile and the project text do not change
 - [ ] 3.5 Document installation and update in `README.md`; verify by following it in an empty temporary project
+- [ ] 3.6 Install `.guild/status-line.mjs`, moved from `.claude/scripts/` of this repository, and its settings entry; verify with tests on settings without a status line, with another one and on a second run, and on the three systems that the entry runs
 
 ## 4. Readiness
 
-- [ ] 4.1 Implement the check of Backlog.md, OpenSpec and Guild versions; verify with tests for absent, different and correct versions
+- [ ] 4.1 Implement the check of Backlog.md, OpenSpec, Guild and the minimum Claude Code version (2.1.139); verify with tests for absent, different, old and correct versions
 - [ ] 4.2 Implement the check of Superpowers from a recorded plugin list; verify absent, disabled, old, newer, several scopes and `claude` not found
 - [ ] 4.3 Implement the local identity of the developer; verify absent, unknown and valid identities
 - [ ] 4.4 Implement `guild check` with text, `--repo`, `--json` and exit code; verify every scenario of the `readiness-check` spec that concerns the command

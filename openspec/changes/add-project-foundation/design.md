@@ -32,7 +32,7 @@ no code yet. Facts measured on 2026-12-22 that shape this design:
 
 | Path | Where | Owner |
 |---|---|---|
-| `.guild/method.md`, `.guild/bootstrap.mjs`, `.guild/manifest.json` | every repository | Guild |
+| `.guild/method.md`, `.guild/bootstrap.mjs`, `.guild/status-line.mjs`, `.guild/manifest.json` | every repository | Guild |
 | `.claude/skills/guild-*` | every repository | Guild |
 | `.guild/profile.yaml` | coordination repository, or the only one | project |
 | `.guild/link.yaml` | each code repository when there are several | project, written by `init` |
@@ -41,6 +41,7 @@ no code yet. Facts measured on 2026-12-22 that shape this design:
 
 `manifest.json` lists the Guild files of the installed version, so `update` knows what to remove. In
 shared files Guild owns recognizable entries only: the hook whose command runs `.guild/bootstrap.mjs`,
+the status line whose command runs `.guild/status-line.mjs`,
 the `@aurorajs.dev/guild` dependency, a marked block in `.gitignore` and the line `@.guild/method.md`
 in `CLAUDE.md`.
 
@@ -52,7 +53,8 @@ with two owners, and here there are none.
 The profile holds a list of repositories. A single repository is an entry with path `.`. To find the
 project, a command looks for `.guild/profile.yaml` in the repository root; otherwise it follows the
 relative path in `.guild/link.yaml`. A missing coordination clone is an error that names the expected
-path.
+path. The path in `link.yaml` starts at the main checkout of the repository, not at the current worktree,
+because a worktree can be in any folder.
 
 Alternative: a "monorepo" and a "multi-repository" mode. Rejected, because every later feature would
 need two implementations.
@@ -84,11 +86,35 @@ One declarative schema defines each value: key, type, mandatory or optional, mea
 or repository). Validation, the missing-data report and the order of the interview all derive from it.
 Writes keep the comments and the order of the file.
 
+An empty list is an answer: it says that there are none. `team` and `repos` are the exception, because
+a project has at least one of each. The commands of a repository are `install`, `build`, `test` and
+`format`. A write keeps comments and order, but it normalizes the spaces inside `[ ]` and `{ }`.
+
 ### 4. Bootstrap file for hooks
 
-The hook runs `node .guild/bootstrap.mjs session-start` from the project directory. The file is
-versioned and has no dependencies. If it can resolve the package it delegates to it; otherwise it
-prints that Guild is not installed and the install command, chosen from the lockfile present.
+The hook entry starts Node without a shell, so quoting, Git Bash and PowerShell do not matter:
+
+```json
+{
+  "type": "command",
+  "command": "node",
+  "args": ["${CLAUDE_PROJECT_DIR}/.guild/bootstrap.mjs", "session-start"]
+}
+```
+
+The `args` form needs Claude Code 2.1.139 or later. An older version may not run the hook at
+all, so `guild check` also verifies it. The program answers with one JSON object:
+`systemMessage` is shown to the developer and `hookSpecificOutput.additionalContext` reaches Claude.
+Inside a worktree `CLAUDE_PROJECT_DIR` can name another checkout, so the program takes the current
+directory from its input.
+
+Proven in real sessions with a space in the path: macOS with Claude Code 2.1.355 and 2.1.356, and native
+Windows and Linux with 2.1.356. The workflow repeats the proof with `test/real-session.mjs`, which needs no
+credentials because Claude Code runs the hook before it asks for a login.
+
+`bootstrap.mjs` is versioned and has no dependencies. If it can resolve the package it delegates to it;
+otherwise it prints that Guild is not installed and the install command, chosen from the lockfile
+present.
 
 Alternative: run `npx guild` directly. Rejected: right after a clone, or in a new worktree, the package
 does not exist, and that is precisely the case that must be explained.
@@ -125,8 +151,19 @@ the path, the report says that Superpowers could not be checked; it does not say
 TypeScript compiled to ES modules, Node 22.20 or later, Vitest, and the `yaml` and `@clack/prompts`
 libraries. Arguments use `parseArgs` of Node. Tests create real temporary Git repositories.
 
+### 9. Status line
+
+The program is a port to Node of the Catalyst status line, without dependencies, so it works before the
+packages are installed. The entry is `node .guild/status-line.mjs`: a status line has no `args` form, and a
+relative path needs no variable that Bash and PowerShell would expand differently.
+
+Claude Code accepts one status line. Guild writes its entry only when the project settings have none, or
+have the one of Guild.
+
 ## Risks / Trade-offs
 
+- [The project settings win over the personal ones, so the Guild status line hides the one that a
+  developer has in the user settings] → The developer can set another in `.claude/settings.local.json`.
 - [Guild files are repeated in each repository] → They are generated, `update` writes all of them and
   `check` reports different versions.
 - [A code repository depends on the relative position of the coordination clone] → The error names the

@@ -1,0 +1,29 @@
+{
+  "name": "@aurorajs.dev/guild",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Technology-agnostic development method for teams that build software with Claude Code",
+  "type": "module",
+  "bin": {
+    "guild": "dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  }
+}
