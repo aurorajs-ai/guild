@@ -11,7 +11,7 @@ tests.
     several attempts, with `macos-latest` and with `macos-15`. The commands of the workflow pass on a
     developer Mac (arm64, Node 22.20.0). Linux and Windows are green on GitHub. The macOS job stays in the
     workflow, and its first green run replaces this note.
-- [ ] 1.3 Prove on native Windows, macOS and Linux that a `SessionStart` hook can run a Node file of the project; record the exact hook entry in `design.md`
+- [x] 1.3 Prove on native Windows, macOS and Linux that a `SessionStart` hook can run a Node file of the project; record the exact hook entry in `design.md`
 
 ## 2. Profile
 
