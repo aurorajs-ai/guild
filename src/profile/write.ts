@@ -1,5 +1,5 @@
 import { isMap, isScalar, isSeq, parseDocument, type Document } from 'yaml';
-import { parseProfile } from './parse.js';
+import { parseProfile, type Person, type Repository } from './parse.js';
 
 type Path = (string | number)[];
 
@@ -28,12 +28,24 @@ export function setPending(text: string, key: string, owner: string): string {
       throw new Error(`${key} already has an answer`);
     }
     const index = pendingIndex(document, key);
-    const pending = document.get('pending');
     if (index >= 0) document.setIn(['pending', index, 'owner'], owner);
-    else if (isSeq(pending) && pending.items.length > 0) {
-      pending.add(document.createNode({ key, owner }));
-    } else document.set('pending', document.createNode([{ key, owner }]));
+    else append(document, 'pending', { key, owner });
   });
+}
+
+/** Adds a person or a repository after the recorded ones. Returns the new text of the profile. */
+export function addPerson(text: string, person: Person): string {
+  return edit(text, (document) => append(document, 'team', person));
+}
+
+export function addRepository(text: string, repository: Repository): string {
+  return edit(text, (document) => append(document, 'repos', repository));
+}
+
+function append(document: Document, list: string, entry: object): void {
+  const entries = document.get(list);
+  if (isSeq(entries) && entries.items.length > 0) entries.add(document.createNode(entry));
+  else document.set(list, document.createNode([entry]));
 }
 
 function edit(text: string, change: (document: Document) => void): string {
