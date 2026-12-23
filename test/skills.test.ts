@@ -7,7 +7,10 @@ const SKILLS = new URL('../templates/skills/', import.meta.url);
 
 /** Commands that a skill names, such as `guild profile next`. In a skill, "Guild" is the product. */
 function commandsOf(skill: string): { text: string; words: string[] }[] {
-  const text = readFileSync(new URL(`${skill}/SKILL.md`, SKILLS), 'utf8');
+  const folder = new URL(`${skill}/`, SKILLS);
+  const text = readdirSync(folder)
+    .map((file) => readFileSync(new URL(file, folder), 'utf8'))
+    .join('\n');
   return [...text.matchAll(/(?:npx [-\w]+ )?(?<![-\w/.])guild((?: [a-z-]+)+)/g)].map(([found, rest]) => ({
     text: found,
     words: (rest ?? '').trim().split(' '),

@@ -15,6 +15,10 @@ failed check or a conflict. Without a yes, Claude MUST NOT merge.
 - **WHEN** Claude opens a pull request in a session with a person
 - **THEN** it asks whether it should merge it and clean up
 
+#### Scenario: Merge asked in the request
+- **WHEN** the person asks for a change and for its merge in the same request
+- **THEN** that is the yes, and Claude does not ask again
+
 #### Scenario: Second pull request
 - **WHEN** the person said yes to one pull request and Claude opens another one for a different request
 - **THEN** it asks again
