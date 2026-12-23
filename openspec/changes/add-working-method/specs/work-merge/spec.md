@@ -23,6 +23,10 @@ failed check or a conflict. Without a yes, Claude MUST NOT merge.
 - **WHEN** the person said yes to one pull request and Claude opens another one for a different request
 - **THEN** it asks again
 
+#### Scenario: Correction after the merge
+- **WHEN** the person asks for a correction of a request whose pull request is already merged or closed
+- **THEN** Claude starts another branch and another pull request, and asks again
+
 #### Scenario: The person says no
 - **WHEN** the person answers no
 - **THEN** the pull request stays open and the person merges it
@@ -47,6 +51,18 @@ a second yes.
 #### Scenario: The branch moved
 - **WHEN** the branch has a commit that is not of the yes nor a correction of Claude
 - **THEN** Claude does not merge and asks again
+
+#### Scenario: Yes to the commit of another person
+- **WHEN** Claude names the commit of another person in its question and the person says yes
+- **THEN** Claude merges that commit when its checks pass, without another question
+
+#### Scenario: Merged by another person
+- **WHEN** another person merges the pull request during the wait
+- **THEN** Claude corrects nothing in it, cleans up and says that it did not do the merge
+
+#### Scenario: Host that does not answer
+- **WHEN** the host cannot be reached in five readings in a row
+- **THEN** Claude stops, says what is missing and asks whether to continue
 
 #### Scenario: Several repositories
 - **WHEN** a request has one pull request in each of two repositories and the person says yes to both

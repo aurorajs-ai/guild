@@ -24,8 +24,8 @@ If the person orders to go without a review, obey. The pull request says that th
 
 ## 1. Prepare
 
-Run the whole suite and commit. The review covers the difference between the main branch and your last commit,
-in every repository of the request.
+Run the whole suite and commit. The review covers what your branch adds, in every repository of the request: from the
+commit where it left the main branch, which `git merge-base` gives, to your last commit.
 
 ## 2. Launch the reviewers
 
@@ -59,7 +59,8 @@ After you correct code, and not only its tests, launch one new reviewer with the
 from the last commit that was reviewed to the new one, and one more line gives the findings that you corrected.
 
 If this second round also has important findings that are true, stop and ask the person: explain what is left,
-and whether you recommend another round, going on, or another approach.
+and whether you recommend another round, going on, or another approach. If it has only minor ones, correct them as in
+step 3, run the suite, and do not launch a third reviewer.
 
 ## 5. Security review
 

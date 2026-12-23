@@ -5,19 +5,24 @@ theirs.
 
 ## 1. Watch
 
-The yes covers the last commit that you pushed before you asked. Take it from your branch, with `git rev-parse HEAD`,
-and not from GitHub, where another person can have added one before the answer. Then run
-`gh pr checks <number> --watch` in the background, and tell the person that you are waiting.
+The yes covers the commit that the pull request had when you asked: the last one that you pushed, or the one of another
+person that you named in the question. Do not take it from GitHub now, where another one can have arrived before the
+answer. If you do not know it, for example in a later session, say which commit there is and ask. Then run
+`gh pr checks <number> --watch` in the background, and tell the person that you wait
+as long as the checks do.
 
 When it ends, decide on what these commands say, and not on how the watch ended, because a lost connection also ends
 it: `gh pr checks <number> --json name,bucket,link` and `gh pr view <number> --json state,mergeable,headRefOid`.
+Follow the first line that is true:
 
-- **No checks yet**: they can take some minutes to appear. If there are none after five minutes, say it and ask
+- **It is already merged**: step 4. **It is closed**: stop and say it.
+- **It has a commit that the yes does not cover**: do not merge. Say which one and whose it is, and ask again.
+- **There are conflicts, or a check failed or was cancelled**: step 2. With conflicts GitHub can start no checks.
+- **There are no checks**: they can take some minutes to appear. If there are none after five minutes, say it and ask
   whether to merge without them.
-- **Some are pending, or GitHub does not answer**: watch again.
-- **Another commit** that is not yours: do not merge. Say whose it is and ask again.
-- **A check failed or was cancelled, or there are conflicts**: step 2.
-- **At least one check, and all passed or were skipped**: step 3.
+- **Some check is pending, `mergeable` is `UNKNOWN`, or GitHub does not answer**: wait one minute and watch again. If
+  five readings in a row say the same, stop, say what is missing and ask whether to continue.
+- **All the checks passed or were skipped**: step 3.
 
 ## 2. Correct
 
@@ -47,16 +52,20 @@ With several repositories, wait until all of them can be merged, and respect the
 
 1. Run `gh pr merge <number> --merge --match-head-commit <commit>`. If the repository does not allow merge commits, use
    the method that it allows.
-2. If GitHub or the permissions refuse it, do not look for another way. Say it, do not clean up, and leave the merge to
+2. Read its state again. If it is still open, GitHub put it in a queue: say it, and wait as in step 1 until it is
+   merged.
+3. If GitHub or the permissions refuse it, do not look for another way. Say it, do not clean up, and leave the merge to
    the person.
 
 ## 4. Clean up
 
 1. In the main checkout, change to the main branch if the merged branch is in use there. If other changes prevent it,
    leave it and say so.
-2. From the main checkout, run `npx --no guild prune --yes`. The yes includes it, so do not ask again. It removes every
-   branch of this repository that was already merged.
-3. If a part fails, say which one and its error. Do not repeat the merge.
+2. Run `npx --no guild prune --yes` in each repository. The yes includes it, so do not ask again. It removes every
+   branch that was already merged, with its worktree.
+3. If this session works in a worktree of the repository, run it from there: the command keeps the worktree where it
+   runs. Tell the person that this one stays, and that the same command in the main checkout removes it later.
+4. If a part fails, say which one and its error. Do not repeat the merge.
 
 ## 5. Tell the person
 

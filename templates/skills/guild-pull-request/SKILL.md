@@ -71,11 +71,12 @@ it matters.
 ## 5. Offer the merge
 
 End with the address of the pull request, what the person must know, and one question: whether you should merge it when
-every check passes, correct what fails, and remove the branches that are already merged. With several repositories, one question names all the
-pull requests.
+every check passes, correct what fails, and remove the branches that are already merged. With several repositories,
+one question names all the pull requests.
 
-- The yes covers these pull requests, at their current commits and with your later corrections. For another pull
-  request, or if another person adds a commit, ask again.
+- The yes covers these pull requests, at the commits that they have when you ask, and your later corrections of a
+  check that fails or of a conflict. For any other commit, yours or of another person, and for another pull request,
+  ask again.
 - If the person already asked for the merge in this request, that is the yes. "Do what you recommend" is not.
 - Without a yes, do not merge. Do not ask when nobody can answer, or when you could not open the pull request with
   `gh`.
@@ -84,5 +85,11 @@ With a yes, read `merge.md`, beside this file, and follow it.
 
 ## A correction later
 
-If the person asks for a correction of the same request, continue in the branch, repeat the steps that it affects,
-push, and update the description with `gh pr edit --body-file`, so that the record is true again.
+If the person asks for a correction of the same request, look first at the state of the pull request.
+
+- **Open**: continue in its branch, repeat the steps that the correction affects, push, and update the description
+  with `gh pr edit --body-file`, so that the record is true again. Then offer the merge again.
+- **Merged or closed**: start a new branch from the updated main branch, and open another pull request.
+
+If the change has an archived specification and the correction makes it false, correct `openspec/specs` and the
+archived change in the same commit.

@@ -143,7 +143,8 @@ npx --no guild prune --yes  # Removes them, also in GitHub, and updates the main
 ```
 
 A branch stays when it has other commits, changes that are not in a commit, no merged pull request, or when it is in
-use. A branch that receives pull requests, such as `develop`, always stays.
+use. A branch that receives pull requests, such as `develop`, always stays. Files that Git ignores, such as `.env`, do
+not count: they are removed with their worktree.
 
 ## Update
 

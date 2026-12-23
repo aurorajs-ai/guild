@@ -175,11 +175,15 @@ it needs a new flow.
 
 "Session" is a table of this file, by its group. The tests run on the three systems.
 
+Three tables say less than their sessions did. The text of the sessions of group 2 also has the reason for the larger
+size ("a new action that changes data") and the reason of the profile where tests do not apply. For a surface without
+an answer, no session was checked for the answer in the record.
+
 | Specification | Scenarios | Evidence |
 |---|---|---|
 | `session-context` | All | `test/check/bootstrap.test.ts`; session 1 for what Claude has |
 | `work-triage` | Ambiguous request, clear request, doubt, several repositories, question, medium, minor, new module, approval list without an answer | Session 2 |
-| | The work grows | Session 7 |
+| | The work grows | Session 7, only when the person makes it grow |
 | | Correction of an open pull request | Sessions 2 and 5 |
 | `work-specification` | Medium change, person who does not want one, specification written, several repositories | Session 3 |
 | | Machine without OpenSpec, newer version, failing command, first specification of a code repository | `test/openspec.test.ts` |
