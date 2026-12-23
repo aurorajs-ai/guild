@@ -156,12 +156,16 @@ pull request and, when there is one, specification. The board will later represe
 ### 10. The person decides the merge, and Claude can carry it out
 
 Asked by the owner, who already uses it in Catalyst. The decision is still of a person: the yes is given for one
-pull request and for the commit that it has at that moment. `guild-pull-request` asks after it opens the pull
-request, and `method.md` keeps one line: merge only with that yes.
+pull request, for the commit that it has at that moment and for the corrections that Claude adds to make it
+pass. `guild-pull-request` asks after it opens the pull request, and `method.md` keeps one line: merge only with
+that yes.
 
 - Claude watches in the background, so the session stays free. It decides on what `gh pr checks` and
   `gh pr view` report, not on the exit code of the watch, because a lost connection also ends it.
 - `gh pr merge --match-head-commit` makes GitHub refuse the merge when the branch has moved.
+- A failed check or a conflict does not end the yes. Claude corrects it with the same steps as any other change
+  and watches again, so the person does not have to come back for each failure. It reports everything after the
+  merge. It asks only for what a person must decide, so that a correction never changes what they accepted.
 - The merge uses a merge commit, or the method that the repository allows when it does not allow that one.
 - With several repositories there is one question for the pull requests of the request, and none is merged until
   all of them can be, so that one half does not reach the main branch alone.
