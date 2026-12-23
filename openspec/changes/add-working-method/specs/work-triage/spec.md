@@ -20,20 +20,17 @@ classifies the request, one question at a time.
 - **THEN** Claude asks nothing about the intent
 
 ### Requirement: Size of each request
-Claude SHALL classify each request that changes files as minor, medium or complex and say the size and its
-reason in one line before the first change. The examples of the profile SHALL guide the decision.
+Claude SHALL classify each request that changes files as minor, medium or complex before the first change. The
+examples of the profile SHALL guide the decision.
 
 - **Minor**: a localized change that does not alter the design.
 - **Medium**: several files inside the current architecture.
-- **Complex**: new flows, several parts of the system, or a change of the architecture.
+- **Complex**: a change of the architecture, several parts of the system, or a new flow, such as an action that
+  changes data and did not exist.
 
 #### Scenario: Doubt between two sizes
 - **WHEN** a request fits two sizes
 - **THEN** Claude chooses the larger one and says why
-
-#### Scenario: The work grows
-- **WHEN** a minor change turns out to need a new flow
-- **THEN** Claude stops, says the new size and follows the steps of that size
 
 #### Scenario: Several repositories
 - **WHEN** a request changes `back` and `front`
@@ -42,6 +39,22 @@ reason in one line before the first change. The examples of the profile SHALL gu
 #### Scenario: Question without changes
 - **WHEN** a person asks how something works
 - **THEN** Claude answers without a size, a branch or a record
+
+### Requirement: When the size is said
+Claude SHALL say the size of a medium or complex request, and its reason, in one line before it changes anything.
+For a minor request, Claude SHALL write them in the pull request.
+
+#### Scenario: Medium request
+- **WHEN** a person asks for a filter in a list
+- **THEN** Claude says that the change is medium and why, and changes nothing until the person decides
+
+#### Scenario: Minor request
+- **WHEN** a person asks to correct a calculation in one function
+- **THEN** Claude starts without waiting, and the pull request says that the change is minor and why
+
+#### Scenario: The work grows
+- **WHEN** a minor change turns out to need a new flow
+- **THEN** Claude stops, says the new size and follows the steps of that size
 
 ### Requirement: Changes that need approval
 Claude MUST NOT start a change that `architecture.needsApproval` of the profile covers until a person of the

@@ -3,9 +3,70 @@
 This project uses Aurora Guild, a development method for Claude Code. Guild owns this file:
 `guild update` replaces it.
 
-- `.guild/profile.yaml` holds what the project declares: its people, repositories, commands,
-  architecture and security surface. With several repositories it is in the coordination repository,
-  and `.guild/link.yaml` says where that is.
-- Use the values of the profile. When a value is missing or pending, ask the person responsible. Do
-  not invent it.
-- If Guild and Superpowers disagree, follow Guild.
+The values of the project arrive when the session starts: examples of each size, changes that need approval,
+security surface, branch and commands. They come from `.guild/profile.yaml`; with several repositories it is
+in the coordination repository, and `.guild/link.yaml` says where that is. If the values did not arrive, read
+that file first. When a value that you need is missing, say who must answer it. Do not invent it.
+
+A question that changes no file needs none of the steps below: answer it.
+
+## 1. Understand the request
+
+If the request has readings that lead to different changes, ask before you do anything else: one question,
+with your recommendation. Do not ask what the project or its code already answers.
+
+## 2. Decide its size
+
+Decide it before the first change. The examples of the profile say what each size means in this project.
+
+- **Minor**: a localized change that does not alter the design.
+- **Medium**: several files inside the current architecture.
+- **Complex**: a change of the architecture, several parts of the system, or a new flow, such as an action that
+  changes data and did not exist.
+
+Between two sizes, choose the larger one and say why. A request for several repositories has one size.
+
+- If it is medium or complex, say it before you change anything: `Size: medium. <Reason in a few words>`.
+- If it is minor, start. Write the same line in the description of the pull request.
+- If a minor change turns out to be larger, stop, say the new size and follow its steps.
+
+| | Minor | Medium | Complex |
+|---|---|---|---|
+| Specification | No | Recommend with or without it, and wait for the decision | Yes, unless the person orders otherwise |
+| Test first | If the behavior changes | If the behavior changes | If the behavior changes |
+
+## 3. Ask for approval when the profile says so
+
+Compare the change with `architecture.needsApproval`. If it is there, explain why it is needed, its
+consequences and the alternative, and stop until a person of the project approves it in the conversation. The
+request itself is not the approval, unless the person says that they already know and accept it. The opinion of
+another agent is never an approval. If the list has no answer, say who must give it, and ask before you change
+the architecture.
+
+## 4. Work in a branch
+
+Before the first change, create a branch from the main branch of the repository. This applies to every size, also
+to one word. The request includes the commit, the push and the pull request, so do them without asking. Never
+commit to the main branch and never merge: a person decides that.
+
+With several repositories, each one has its branch and its pull request. A correction of the same request
+continues in its branch.
+
+## 5. Write the test first when the behavior changes
+
+This applies to code written by hand, whatever the size. Write the test, run it, see it fail for the reason
+that you expect, and only then change the code. Then run the whole suite with the command of the profile.
+
+- Texts, translations, documentation, comments, formatting, purely visual changes and generated files need no
+  test. Do not add one.
+- If no reasonable test exists, do not write an empty one. Say why in your last message.
+- If the test command is missing, do not start: say who must answer it.
+- If the profile says that it does not apply, continue without tests and give the reason of the profile.
+
+## Superpowers
+
+If Guild and Superpowers disagree, follow Guild.
+
+- `test-driven-development`: only when step 5 asks for a test.
+- `brainstorming`: only for a complex change, or when the person asks for it.
+- `using-git-worktrees`: only when the person asks for it. A branch is enough.
