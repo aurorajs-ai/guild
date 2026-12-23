@@ -69,7 +69,8 @@ still sees the size before they decide.
 
 ### 3. Superpowers gives the discipline and Guild decides when
 
-Several Superpowers skills start on their own and cover the same steps, so `method.md` says what to do with each:
+Several Superpowers skills start on their own and cover the same steps, so `method.md` says what to do
+with each one that changes:
 
 | Superpowers | With Guild |
 |---|---|

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { PACKAGE_FOLDER } from './package.js';
@@ -8,7 +8,8 @@ const OPENSPEC = '@fission-ai/openspec';
 
 /** Runs the OpenSpec version that Guild fixes and returns its exit code. */
 export function runOpenSpec(args: readonly string[], folder: string): number {
-  if (args[0] === 'new' && args[1] === 'change') prepareRepository(folder);
+  const [first, second] = args.filter((arg) => !arg.startsWith('-'));
+  const created = first === 'new' && second === 'change' ? prepareRepository(folder) : undefined;
 
   const { error, status } = spawnSync(process.execPath, [openSpecProgram(), ...args], {
     cwd: folder,
@@ -21,6 +22,8 @@ export function runOpenSpec(args: readonly string[], folder: string): number {
     },
     stdio: 'inherit',
   });
+  // A command without a change, such as `--help`, must not change where OpenSpec looks later.
+  if (created && readdirSync(join(created, 'changes')).length === 0) rmSync(created, { recursive: true });
   if (error) throw error;
   // A signal has no code.
   return status ?? 1;
@@ -41,16 +44,18 @@ function openSpecProgram(): string {
 
 /**
  * OpenSpec uses the nearest specifications, and for a repository inside another one they can be those of the
- * outer one. An own folder makes it stay in the repository.
+ * outer one. An own folder makes it stay in the repository. Returns that folder when it creates it.
  */
-function prepareRepository(folder: string): void {
+function prepareRepository(folder: string): string | undefined {
   for (let at = resolve(folder); ; at = dirname(at)) {
     const own = ['changes', 'specs', 'config.yaml', 'config.yml'];
-    if (own.some((name) => existsSync(join(at, 'openspec', name)))) return;
+    if (own.some((name) => existsSync(join(at, 'openspec', name)))) return undefined;
     if (existsSync(join(at, '.git'))) {
+      // A folder with other files is not one that Guild can remove.
+      const isNew = !existsSync(join(at, 'openspec'));
       mkdirSync(join(at, 'openspec', 'changes'), { recursive: true });
-      return;
+      return isNew ? join(at, 'openspec') : undefined;
     }
-    if (at === dirname(at)) return;
+    if (at === dirname(at)) return undefined;
   }
 }
