@@ -50,8 +50,8 @@ difference and the relevant profile values, but not the conversation, and MUST N
 
 ### Requirement: Checked findings
 Claude SHALL check each important finding against the code before it changes anything, and record the ones
-that were wrong. After a correction, one reviewer SHALL review the corrected part. After two rounds with
-findings, Claude SHALL ask the person how to continue.
+that were wrong. After a correction of the code, one reviewer SHALL review the corrected part. After two rounds with
+true important findings, Claude SHALL ask the person how to continue.
 
 #### Scenario: Wrong finding
 - **WHEN** a finding does not hold in the code

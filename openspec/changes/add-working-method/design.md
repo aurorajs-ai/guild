@@ -117,8 +117,8 @@ A project that already uses the OpenSpec skills keeps them. Guild does not remov
 
 ### 6. Reviewers
 
-The reviewer is a general agent with the text of `guild-review`. A separate agent file would need another kind of
-installed file. The two reviewers of a complex change receive the same request at the same time.
+The reviewer is a general agent that reads `reviewer.md`, a file beside the skill, so its instructions arrive
+complete and use nothing of the main session. A separate agent file would need another kind of installed file. The two reviewers of a complex change receive the same request at the same time.
 
 The security review is `/security-review` of Claude Code. Claude Code can ask for permission before it runs. If it
 is not available, a reviewer does it with the security surface as its only subject, and the record says it.
