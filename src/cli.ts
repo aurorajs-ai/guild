@@ -9,6 +9,7 @@ import { terminal } from './install/terminal.js';
 import { update } from './install/update.js';
 import { runOpenSpec } from './openspec.js';
 import { packageVersion } from './package.js';
+import { prune } from './prune.js';
 import { sessionContext } from './session-context.js';
 import { answer, next, postpone, skip, verify } from './setup/interview.js';
 
@@ -29,6 +30,8 @@ Commands:
     skip <key> <reason>           Record that a repository has no such command
     verify <key> [<command>]      Run a command in its repository and record it if it starts
   openspec <arguments>  Run the OpenSpec version that Guild fixes
+  prune      List the branches and worktrees of this repository whose pull request was merged
+    --yes             Remove them, with their remote branches, and update the main branch
 
 Options:
   --version  Print the Guild version
@@ -50,6 +53,7 @@ const COMMANDS: Record<string, Command> = {
   identity: runIdentity,
   profile: runProfile,
   openspec: (args) => runOpenSpec(args, process.cwd()),
+  prune: runPrune,
   // Used by `.guild/bootstrap.mjs`, so the help does not name it.
   'session-start': runSessionStart,
 };
@@ -171,6 +175,11 @@ async function runProfile([action = '', ...args]: string[], output: Output): Pro
     else skip(folder, key, second);
   }
   output.out(`${key} is recorded.\n`);
+}
+
+function runPrune(args: string[], output: Output): number {
+  const { values } = parseArgs({ args, options: { yes: { type: 'boolean' } } });
+  return prune(process.cwd(), { yes: values.yes === true, output });
 }
 
 async function runSessionStart(args: string[], { out }: Output): Promise<void> {
