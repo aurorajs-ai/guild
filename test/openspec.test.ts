@@ -89,7 +89,8 @@ describe('guild openspec', () => {
     expect(existsSync(join(back, 'openspec'))).toBe(false);
   });
 
-  it('completes a change from its creation to its archive, without personal files', () => {
+  // It starts OpenSpec seven times, and each start takes almost a second on Windows.
+  it('completes a change from its creation to its archive, without personal files', { timeout: 30_000 }, () => {
     const change = join(back, 'openspec/changes/add-total');
     expect(openspec(back, 'new', 'change', 'add-total').status).toBe(0);
     for (const artifact of ['proposal', 'specs', 'design', 'tasks']) {
