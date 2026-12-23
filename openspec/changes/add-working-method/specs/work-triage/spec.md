@@ -72,8 +72,8 @@ an approval.
 ### Requirement: Own branch
 Every request that changes versioned files SHALL go in its own branch and end in a pull request to the main
 branch of the repository. Claude MUST NOT merge it without the yes that `work-merge` describes. The commands of
-Guild that a person starts, such as
-`guild init`, `guild update` and `/guild-setup`, are not requests in this sense.
+Guild that a person starts, such as `guild init`, `guild update` and `/guild-setup`, are not requests in this
+sense.
 
 #### Scenario: Correction of an open pull request
 - **WHEN** the person asks to correct something in the pull request of the same request

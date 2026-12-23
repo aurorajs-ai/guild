@@ -35,6 +35,9 @@ Between two sizes, choose the larger one and say why. A request for several repo
 | Specification | No | Recommend with or without it, and wait for the decision | Yes, unless the person orders otherwise |
 | Test first | If the behavior changes | If the behavior changes | If the behavior changes |
 
+Use the `guild-spec` skill for every specification. If a person does not want one for a complex change, say once
+what is lost and do what they decide. The pull request says who chose to go without it.
+
 ## 3. Ask for approval when the profile says so
 
 Compare the change with `architecture.needsApproval`. If it is there, explain why it is needed, its
@@ -69,5 +72,7 @@ whole suite with the command of the profile.
 If Guild and Superpowers disagree, follow Guild.
 
 - `test-driven-development`: only when step 5 asks for a test.
-- `brainstorming`: only for a complex change, or when the person asks for it.
+- `brainstorming`: only for a complex change, or when the person asks for it. Its result goes to the
+  specification of `guild-spec`, not to a document of its own, so there is one approval.
+- `writing-plans`, `executing-plans`, `subagent-driven-development`: the tasks of the specification are the plan.
 - `using-git-worktrees`: only when the person asks for it. A branch is enough.

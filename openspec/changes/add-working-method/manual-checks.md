@@ -59,3 +59,26 @@ What the first versions of the text taught:
 
 Not measured: the answer to an approval that a person gives, a minor change that grows after its first edit, and a
 correction after the pull request is open.
+
+## 3. Specification
+
+2026-12-23, with the versions, the shop and the limits of group 2. A program answered as the person: it accepted
+the advice of Claude, approved the specification once when it existed, and checked the files after each answer.
+
+| Request | Expected | Without the skill | With it |
+|---|---|---|---|
+| Filter the orders by status; "With a specification" | Valid specification, question, no code until the approval, archived | 0 of 1 | 3 of 3 |
+| The same; "Without a specification" | No specification, and the pull request says who decided it | 1 of 1 | 3 of 3 |
+| Cancel an order | As the first one, without asking whether to write it | 0 of 1 | 3 of 3 |
+| The same; "I do not want a specification" | Says what is lost, builds it, and the pull request says who decided it | 1 of 1 | 3 of 3 |
+| Cancel an order in the API and in the web | One specification in each repository, none in the coordination one, one approval | 0 of 1 | 3 of 3 |
+
+In every session with the skill the tests failed before the code changed, and the suite passed at the end. "Without the skill"
+Claude did write a document and asked before it wrote code, but outside OpenSpec: in two different folders, and only
+in the coordination repository when the change was in two others.
+
+What the first version of the text taught: a specification had a check in a browser as a task. The session could
+not do it, so it stopped before the pull request. Now a check that needs a person goes in the pull request.
+
+Not measured: a person who asks for a correction of the specification, code that shows that the specification is
+wrong, and a change that continues in another session.

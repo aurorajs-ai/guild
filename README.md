@@ -124,6 +124,9 @@ npx --no guild openspec validate add-cart-total --strict
 npx --no guild openspec archive add-cart-total --yes
 ```
 
+Claude does it with the `guild-spec` skill: it writes the specification, asks you to approve it before it changes
+code, and archives it in the same pull request.
+
 The specifications stay in the repository where the command runs, also when it is cloned inside another one.
 Guild turns off the usage statistics of OpenSpec; to send them, set `OPENSPEC_TELEMETRY=1`.
 

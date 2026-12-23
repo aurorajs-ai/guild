@@ -17,8 +17,8 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 3. Specification
 
-- [ ] 3.1 Write the `guild-spec` skill; verify in real sessions a medium change with and without a specification, a complex one, a person who refuses the specification and a request for two repositories
-- [ ] 3.2 Verify with a test that every `guild` command named in the skills exists and carries `npx --no`
+- [x] 3.1 Write the `guild-spec` skill; verify in real sessions a medium change with and without a specification, a complex one, a person who refuses the specification and a request for two repositories
+- [x] 3.2 Verify with a test that every `guild` command named in the skills exists and carries `npx --no`
 
 ## 4. Review
 
