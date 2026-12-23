@@ -29,7 +29,12 @@ afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 function openspec(cwd: string, ...args: string[]) {
   // The personal folder is another one, so a file that OpenSpec writes there is visible.
-  const env = { ...process.env, HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: join(home, 'config') };
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    ...{ HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: join(home, 'config') },
+  };
+  // Vitest sets it, and with it OpenSpec does less than on the machine of a developer.
+  delete env.NODE_ENV;
   return spawnSync(process.execPath, [bin, 'openspec', ...args], { cwd, env, encoding: 'utf8', input: '' });
 }
 
@@ -44,6 +49,12 @@ describe('guild openspec', () => {
 
     expect(result.stdout.trim()).toBe(dependencies['@fission-ai/openspec']);
     expect(result.status).toBe(0);
+  });
+
+  it('does not look for a newer version', () => {
+    const { stdout } = openspec(back, 'version', '--check', '--json');
+
+    expect(JSON.parse(stdout).update).toMatchObject({ status: 'disabled', latest: null });
   });
 
   it('ends with the exit code and the error of OpenSpec', () => {
