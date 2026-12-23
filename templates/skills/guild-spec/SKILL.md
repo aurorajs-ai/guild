@@ -59,7 +59,7 @@ difference.
 
 ## 5. Archive
 
-When every task is ticked and the suite passes, and before the pull request:
+When every task is ticked, the suite passes and `guild-review` has ended, and before the pull request:
 
 1. Run `npx --no guild openspec archive <name> --yes`. It moves the change and updates `openspec/specs`.
 2. Run `npx --no guild openspec validate --specs --strict`.

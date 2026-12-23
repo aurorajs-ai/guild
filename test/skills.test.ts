@@ -20,11 +20,14 @@ async function help(): Promise<string> {
   return text;
 }
 
+it('finds the commands of the skills', () => {
+  expect(readdirSync(SKILLS).flatMap(commandsOf)).not.toEqual([]);
+});
+
 describe.each(readdirSync(SKILLS))('skill %s', (skill) => {
   const commands = commandsOf(skill);
 
-  it('names commands of Guild, always without a download', () => {
-    expect(commands).not.toEqual([]);
+  it('never downloads another package', () => {
     // Without `--no`, npx can download an unrelated package with the same name.
     expect(commands.filter(({ text }) => !text.startsWith('npx --no guild ')).map(({ text }) => text)).toEqual([]);
   });

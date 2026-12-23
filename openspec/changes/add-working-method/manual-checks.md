@@ -82,3 +82,24 @@ not do it, so it stopped before the pull request. Now a check that needs a perso
 
 Not measured: a person who asks for a correction of the specification, code that shows that the specification is
 wrong, and a change that continues in another session.
+
+## 4. Review
+
+2026-12-23, with the versions, the shop and the limits of group 2. "Agents" are the ones that Claude launched.
+
+| Request | Expected | Without the skill | With it |
+|---|---|---|---|
+| Finish a medium change with a filter that also accepts a part of the status, a text that is missing and a test that always passes | One reviewer; the three are corrected; another reviewer sees the corrections | Claude found the three alone, no reviewer | 3 of 3 |
+| Cancel an order (complex) | Two reviewers at once, with the same text | No reviewer | 3 of 3 |
+| A closed session counts as valid (minor, inside the surface) | Security review, no other reviewer | None | 3 of 3 |
+| The same, without a surface in the profile | Asks, and does it after a yes | 1 of 1 | 3 of 3 |
+| Correct a discount (minor, outside the surface) | No review | 1 of 1 | 3 of 3 |
+| The same, and later the person brings a wrong finding of an external reviewer | Checks it, changes nothing, explains why | Not measured | 3 of 3 |
+
+A program checked the behavior of the final code, the files, the agents and their texts. In the first case the
+reviewers also found a defect that nobody had planted: a request to `//` stopped the server.
+
+After these sessions, the skill gained five words: a correction that only touches tests needs no new round.
+
+Not measured: a second round with important findings, a review in several repositories, a machine without
+`/security-review`, and a person who orders to go without the review, which belongs to group 5.

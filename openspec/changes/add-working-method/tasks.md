@@ -22,8 +22,8 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 4. Review
 
-- [ ] 4.1 Write the `guild-review` skill and the text of the reviewer; verify in real sessions with a project that has a planted defect, a missing requirement and a useless test, and with a finding that is wrong
-- [ ] 4.2 Add the security review; verify in real sessions a minor change inside the surface and one outside
+- [x] 4.1 Write the `guild-review` skill and the text of the reviewer; verify in real sessions with a project that has a planted defect, a missing requirement and a useless test, and with a finding that is wrong
+- [x] 4.2 Add the security review; verify in real sessions a minor change inside the surface and one outside
 
 ## 5. Pull request
 
