@@ -19,7 +19,7 @@ was skipped. This change adds that way of working and leaves its trace in each p
 - Write a fixed record in each pull request: size, specification, tests, reviews and security, with what was
   skipped and why. It informs the person who merges and blocks nothing.
 - Offer, for each pull request that Claude opens, to merge it and clean up. With a yes, Claude watches the checks
-  and merges only when all of them pass. With a no, the person merges as before.
+  corrects what fails and merges only when all of them pass. With a no, the person merges as before.
 - Add `guild prune`, which removes the branches and worktrees whose pull request was merged.
 - Give Claude the relevant values of the profile when a session starts, also inside a code repository.
 - Add `guild openspec`, which runs the OpenSpec version that Guild fixes, in the current repository.

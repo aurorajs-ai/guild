@@ -8,7 +8,8 @@ Lets a person decide a merge once and leave the waiting and the cleanup to Claud
 
 ### Requirement: Offer to merge
 Each time Claude opens a pull request, it SHALL ask the person whether it should merge it and clean up. A yes
-SHALL cover only that pull request at its current commit. Without a yes, Claude MUST NOT merge.
+SHALL cover only that pull request, at its current commit and with the later commits of Claude that correct a
+failed check or a conflict. Without a yes, Claude MUST NOT merge.
 
 #### Scenario: Pull request opened
 - **WHEN** Claude opens a pull request in a session with a person
@@ -28,11 +29,11 @@ SHALL cover only that pull request at its current commit. Without a yes, Claude 
 
 ### Requirement: Merge only when every check passes
 After a yes, Claude SHALL watch the checks in the background. It SHALL merge only when at least one check exists,
-each one passed or was skipped, and the commit is the one of the yes. Without any check, it SHALL merge only after
+each one passed or was skipped, and the yes covers the commit. Without any check, it SHALL merge only after
 a second yes.
 
 #### Scenario: Every check passes
-- **WHEN** every check passes and the commit has not changed
+- **WHEN** every check passes and the yes covers the commit
 - **THEN** Claude merges the pull request, cleans up and says what was removed
 
 #### Scenario: No checks
@@ -40,32 +41,51 @@ a second yes.
 - **THEN** Claude says so and asks whether to merge without them
 
 #### Scenario: The branch moved
-- **WHEN** the branch has another commit than the one of the yes
+- **WHEN** the branch has a commit that is not of the yes nor a correction of Claude
 - **THEN** Claude does not merge and asks again
 
 #### Scenario: Several repositories
 - **WHEN** a request has one pull request in each of two repositories and the person says yes to both
 - **THEN** Claude merges none until the checks of both pass
 
-### Requirement: Failure stops the merge
-When a check fails or is cancelled, the pull request has conflicts or the merge is refused, Claude SHALL NOT merge
-or clean up, and SHALL report the error. The yes ends there. A lost connection is not a failure.
+### Requirement: Claude corrects the failures
+After a yes, when a check fails or is cancelled, or the pull request has conflicts, Claude SHALL correct the
+cause, push and watch again, until the pull request is merged and without asking for another yes. A correction
+SHALL follow the same steps as any other change. After the merge, Claude SHALL report each failure, its cause and
+its correction.
 
 #### Scenario: A check fails
-- **WHEN** one check fails
-- **THEN** Claude names the check and its error, and the pull request stays open
+- **WHEN** a check fails and its correction needs no decision
+- **THEN** Claude corrects it, pushes, watches again and merges when every check passes, without asking
 
-#### Scenario: Correction after a failure
-- **WHEN** Claude pushes a correction to that pull request
-- **THEN** it asks again before it merges
+#### Scenario: Error in the behavior
+- **WHEN** the failure shows that the code is wrong
+- **THEN** a test reproduces the error before the correction, and the record is updated
 
-#### Scenario: Merge refused
-- **WHEN** the checks pass but the host or the permissions refuse the merge
-- **THEN** Claude reports it and leaves the merge to the person
+#### Scenario: Cancelled check
+- **WHEN** a check is cancelled for a cause outside the change, such as a machine that is not available
+- **THEN** Claude starts it again and changes no file for it
 
 #### Scenario: Lost connection
 - **WHEN** the watch ends because the host cannot be reached
 - **THEN** Claude reads the checks again and decides on what the host reports
+
+### Requirement: Stop for a decision of the person
+Claude SHALL stop and ask when the correction has several readings that lead to different changes, changes what
+the pull request delivers, removes or weakens a check, or needs an approval of the profile, and when it cannot
+find or correct the cause. The answer SHALL resume the work without another yes.
+
+#### Scenario: The correction changes the result
+- **WHEN** a check can only pass if the pull request delivers something different
+- **THEN** Claude does not merge, explains it and asks
+
+#### Scenario: Unknown cause
+- **WHEN** Claude cannot find or correct the cause of a failure
+- **THEN** it reports the check, its error and what it tried, and asks how to continue
+
+#### Scenario: Merge refused
+- **WHEN** the checks pass but the host or the permissions refuse the merge
+- **THEN** Claude reports it, does not clean up and leaves the merge to the person
 
 ### Requirement: Cleanup of merged work
 `guild prune` SHALL list the local branches of the current repository whose pull request was merged, with their
