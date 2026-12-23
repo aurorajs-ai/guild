@@ -121,9 +121,18 @@ it with `--yes` without another question.
 - **WHEN** the command runs with `--yes` and a branch has the same commit as its merged pull request
 - **THEN** it removes the branch, its worktree and its remote branch
 
+### Requirement: Work that stays
+`guild prune` MUST NOT remove work that is not in the merged pull request. It SHALL keep every branch that can
+still be needed: the main branch, the default one of the host, one that receives pull requests and one that was
+merged more than once.
+
 #### Scenario: Work that is not in the pull request
-- **WHEN** a merged branch has later commits, or its worktree has uncommitted changes
+- **WHEN** a merged branch has later commits, or its worktree has uncommitted changes or contains another repository
 - **THEN** the branch and its worktree stay
+
+#### Scenario: Ignored files
+- **WHEN** the worktree of a merged branch has files that Git ignores
+- **THEN** the list names them, and they are removed with the worktree
 
 #### Scenario: Branch in use
 - **WHEN** a merged branch is checked out in the main checkout, or the command runs from its worktree
