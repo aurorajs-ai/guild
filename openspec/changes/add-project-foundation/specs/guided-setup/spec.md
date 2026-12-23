@@ -31,6 +31,10 @@ and the file it comes from, and record it only after confirmation.
 - **WHEN** a repository declares a test command in its own files
 - **THEN** the interview shows the command and its source, and asks for confirmation
 
+#### Scenario: Packages not installed
+- **WHEN** `/guild-setup` runs in a clone without its packages
+- **THEN** no other package is downloaded and the person is told to install them
+
 ### Requirement: One question at a time
 `/guild-setup` SHALL ask one question at a time and record each answer before the next question.
 
@@ -45,6 +49,10 @@ correctly. The person MUST approve each command before it runs.
 #### Scenario: Command that does not exist
 - **WHEN** the proposed test command cannot be started
 - **THEN** it is not recorded as verified and the person is asked again
+
+#### Scenario: Program that only Guild can find
+- **WHEN** the proposed command exists only among the programs that `npx` lends to Guild
+- **THEN** it is not recorded as verified
 
 #### Scenario: Failing tests
 - **WHEN** the test command runs and some tests fail

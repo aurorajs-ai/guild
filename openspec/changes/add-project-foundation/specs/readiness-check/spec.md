@@ -27,6 +27,14 @@ MUST NOT make another one not ready; missing data of the project affects all of 
 - **WHEN** the security surface of the project is missing
 - **THEN** no repository is ready
 
+#### Scenario: Repository without Guild
+- **WHEN** `back` is cloned and does not have the Guild files
+- **THEN** `back` is not ready and the report shows the command that installs them
+
+#### Scenario: Repository not on this machine
+- **WHEN** `back` is not cloned
+- **THEN** `back` is not ready, the report names its expected path and `front` is ready
+
 ### Requirement: Result for other programs
 `guild check` SHALL offer its result as JSON and as an exit code: zero when everything checked is
 ready, and different from zero otherwise.
@@ -82,3 +90,7 @@ identity is reported with the command that sets it.
 #### Scenario: Clone without identity
 - **WHEN** a clone has no recorded identity
 - **THEN** `guild check` lists the team identifiers and the command to choose one
+
+#### Scenario: Clone without Guild
+- **WHEN** a developer records the identity and `back` does not have the Guild files
+- **THEN** nothing is written in `back` and the command names it

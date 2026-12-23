@@ -90,6 +90,14 @@ describe('Guild', () => {
     ]);
   });
 
+  it('proposes an update when the repository declares a range, which no installation can match', () => {
+    const root = repository('shop', '^1.2.0');
+
+    expect(guildProblems({ installed: '1.2.0', current: root, root, clones: [] })).toMatchObject([
+      { status: 'different', command: 'npx --no guild update' },
+    ]);
+  });
+
   it('reports the versions of two repositories and the command that aligns them', () => {
     const root = repository('shop', '1.2.0');
     const back = repository('shop/back', '1.1.0');
@@ -102,7 +110,7 @@ describe('Guild', () => {
         status: 'different',
         repo: 'back',
         message: 'back has Guild 1.1.0 and the repository of the profile has 1.2.0',
-        command: `npx guild update (in ${root})`,
+        command: `npx --no guild update (in ${root})`,
       },
     ]);
   });
@@ -112,7 +120,7 @@ describe('Guild', () => {
 
     expect(guildProblems({ installed: '1.1.0', current: root, root, clones: [] })).toEqual([]);
     expect(guildProblems({ installed: '1.2.0', current: root, root, clones: [] })).toMatchObject([
-      { status: 'different', command: 'npx guild update' },
+      { status: 'different', command: 'npx --no guild update' },
     ]);
   });
 });

@@ -73,6 +73,12 @@ describe('findProject', () => {
     expect(() => findProject(back)).toThrow(join(root, 'shop', '.guild', 'profile.yaml'));
   });
 
+  it('refuses a repository with a profile and a link, because a project has one profile', () => {
+    const back = repository(join(root, 'back'), { ...PROFILE, ...LINK });
+
+    expect(() => findProject(back)).toThrow(/profile\.yaml and link\.yaml.*one profile/);
+  });
+
   it('refuses a link without its two values', () => {
     const back = repository(join(root, 'back'), { 'link.yaml': 'repo: back\n' });
 

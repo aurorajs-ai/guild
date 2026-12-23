@@ -41,6 +41,11 @@ export function ownedFileChanges(
   ];
 }
 
+/** Says whether a checkout has the files of Guild, which `init` writes with the block of `.gitignore`. */
+export function hasGuildFiles(repository: string): boolean {
+  return existsSync(join(repository, MANIFEST));
+}
+
 function installedFiles(repository: string): string[] {
   const path = join(repository, MANIFEST);
   if (!existsSync(path)) return [];

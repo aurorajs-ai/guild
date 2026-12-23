@@ -3,7 +3,7 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { read, temporaryFolder, write } from '../install/project.js';
+import { commitAll, git, read, repository, temporaryFolder, write } from '../install/project.js';
 import { COMPLETE, project, SUPERPOWERS, withClaude, WITHOUT_BACK_TEST } from './project.js';
 
 const bin = fileURLToPath(new URL('../../dist/bin.js', import.meta.url));
@@ -127,8 +127,44 @@ describe('guild check', () => {
 
     expect(all.status).toBe(1);
     expect(all.stdout).toContain('back has Guild 0.0.1 and the repository of the profile has 0.0.0');
-    expect(all.stdout).toContain('npx guild update');
+    expect(all.stdout).toContain('npx --no guild update');
     expect(guild(shop, 'check', '--repo', 'front').status).toBe(0);
+  });
+
+  it('has no ready repository without the files of Guild', async () => {
+    const shop = await project(folder, COMPLETE);
+    rmSync(join(shop, 'back'), { recursive: true, force: true });
+    repository(join(shop, 'back'));
+
+    const result = guild(shop, 'check');
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(`Guild is not installed in back\n    npx --no guild init (in ${shop})\n`);
+    expect(result.stdout).toContain('back: not ready');
+    expect(result.stdout).toContain('front: ready');
+  });
+
+  it('has no ready repository that is not on this machine', async () => {
+    const shop = await project(folder, COMPLETE);
+    rmSync(join(shop, 'back'), { recursive: true, force: true });
+
+    const result = guild(shop, 'check');
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(`back is not on this machine. Clone it at ${join(shop, 'back')}`);
+    expect(result.stdout).toContain('back: not ready');
+    expect(guild(shop, 'check', '--repo', 'front').status).toBe(0);
+  });
+
+  it('finds the clones from a worktree of the coordination repository', async () => {
+    const shop = await project(folder, COMPLETE);
+    commitAll(shop);
+    git(shop, 'worktree', 'add', '--quiet', join(folder, 'task'));
+
+    const result = guild(join(folder, 'task'), 'check');
+
+    expect(result.stdout).toContain('back: ready');
+    expect(result.status).toBe(0);
   });
 
   it('uses the profile of the coordination repository inside a clone', async () => {
@@ -153,7 +189,7 @@ describe('guild identity', () => {
   it('is suggested by the check until the clone has a developer of the team', async () => {
     const shop = await project(folder, COMPLETE);
 
-    expect(guild(shop, 'check').stdout).toContain('npx guild identity <ana|luis>');
+    expect(guild(shop, 'check').stdout).toContain('npx --no guild identity <ana|luis>');
     write(join(shop, '.guild/local.yaml'), 'developer: eva\n');
     expect(guild(shop, 'check').stdout).toContain('"eva" is not in the team');
 
@@ -164,6 +200,19 @@ describe('guild identity', () => {
     const { stdout } = guild(shop, 'check');
     expect(stdout).toContain('@ana');
     expect(stdout).not.toContain('guild identity');
+  });
+
+  it('leaves out a clone without Guild, where Git would see the file', async () => {
+    const shop = await project(folder, COMPLETE);
+    rmSync(join(shop, 'back'), { recursive: true, force: true });
+    const back = repository(join(shop, 'back'));
+
+    const result = guild(shop, 'identity', 'ana');
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(`${back} has no Guild files, so the identity was not recorded there`);
+    expect(git(back, 'status', '--porcelain')).toBe('');
+    expect(read(shop, 'front/.guild/local.yaml')).toBe('developer: ana\n');
   });
 
   it('fails without one identifier', async () => {

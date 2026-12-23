@@ -53,6 +53,9 @@ The commands calculate every change in every repository before they write the fi
 Guild cannot read stops the command and leaves the project as it was. `update` ignores a path of the
 manifest that is outside of the Guild files, so a wrong manifest cannot remove project files.
 A link that leads outside of the project also stops the command; one that stays inside is followed.
+The command stops as well when a file is not UTF-8, because writing it again would lose characters, and when
+the block of `.gitignore` does not have exactly one beginning and one end, because nobody can say which
+rules belong to the project.
 
 Alternative: a three-way merge like `catalyst upgrade`. Rejected, because it exists to reconcile files
 with two owners, and here there are none.
@@ -64,6 +67,10 @@ project, a command looks for `.guild/profile.yaml` in the repository root; other
 relative path in `.guild/link.yaml`. A missing coordination clone is an error that names the expected
 path. The path in `link.yaml` starts at the main checkout of the repository, not at the current worktree,
 because a worktree can be in any folder.
+
+A declared path that has files and no Git repository of its own stops `init` and `update`: it would hide the
+code of a monorepo from Git. An empty folder counts as not cloned. A code repository with its own profile
+also stops them, and a repository with both `profile.yaml` and `link.yaml` is an error for every command.
 
 Alternative: a "monorepo" and a "multi-repository" mode. Rejected, because every later feature would
 need two implementations.
@@ -135,6 +142,11 @@ does not exist, and that is precisely the case that must be explained.
 
 The hook always exits with zero. It informs; it does not stop the session.
 
+Every command that Guild shows or that the skill runs starts with `npx --no guild`. The binary is `guild` and
+the package is `@aurorajs.dev/guild`, so without the packages plain `npx guild` looks for another package with
+that name. Measured with npm 11.20.0 and a local registry: without a terminal it installs and runs it without
+asking, and with `--no` it refuses.
+
 ### 5. The skill changes the profile only through commands
 
 `/guild-setup` uses `guild profile next`, `set`, `pending`, `skip` and `verify`. The command validates and
@@ -154,7 +166,9 @@ repositories change with `guild init`.
 `verify` receives the proposed command and records it only if it starts, so a command that does not exist is
 never an answer. "Cannot start" means that the shell does not find it or cannot run it: exit codes 127 and
 126 on POSIX; on Windows 9009, or 1 with the message of `cmd.exe`, which in every language starts with the
-name in quotes. Any other exit code proves that the command exists. Two limits follow:
+name in quotes. Any other exit code proves that the command exists. The command does not receive the
+`node_modules/.bin` folders and the options that `npx` gives to Guild, because a developer who runs it later
+does not have them. Two limits follow:
 
 - `npm run missing` starts and fails, because npm exists. The skill reads the output to detect it.
 - On Windows a wrong path, such as `.\missing\tool`, ends with 1 and another message, and it counts as started.
@@ -190,11 +204,14 @@ have the one of Guild.
 
 A repository is ready when no required tool has a problem and neither the project nor the repository has a
 missing mandatory value. A tool that could not be checked is a problem, because nobody can say that it
-works. A clone with another version of Guild is a problem of that repository only.
+works. A clone with another version of Guild is a problem of that repository only. So is a repository that is
+not on this machine or does not have the files of Guild: nobody can work there with the method. The clones
+are looked for in the main checkout, because a worktree of the coordination repository does not hold them.
 
 The identity of the developer does not change the result: it says who works in the clone, not whether the
 project can work. `guild identity <id>` records it in `.guild/local.yaml` of every clone of the project on
-the machine. It is read from the main checkout, because Git does not copy an ignored file to a worktree.
+the machine, except in one without the files of Guild, where Git would not ignore it. It is read from the
+main checkout, because Git does not copy an ignored file to a worktree.
 
 ## Risks / Trade-offs
 

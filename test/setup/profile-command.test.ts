@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { chmodSync, existsSync, rmSync } from 'node:fs';
+import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { COMPLETE, project, WITHOUT_BACK_TEST } from '../check/project.js';
@@ -108,7 +108,7 @@ describe('guild profile', () => {
         key: 'project.language',
         meaning: 'Language that the team works in',
         owner: 'ana',
-        answer: 'npx guild profile set project.language "<text>"',
+        answer: 'npx --no guild profile set project.language "<text>"',
       },
       remaining: 13,
       pending: [
@@ -116,7 +116,7 @@ describe('guild profile', () => {
           key: 'project.users',
           meaning: 'People who use the product',
           owner: 'luis',
-          answer: 'npx guild profile set project.users "<text>"',
+          answer: 'npx --no guild profile set project.users "<text>"',
         },
       ],
       developer: 'ana',
@@ -215,6 +215,36 @@ describe('guild profile verify', () => {
     },
   );
 
+  it('does not lend it the programs and the options that npx gives to Guild', async () => {
+    const shop = await withProgram(
+      'const { npm_config_yes, npm_config_local_prefix } = process.env;' +
+        'console.log(JSON.stringify({ npm_config_yes, npm_config_local_prefix }))',
+    );
+    const lent = join(shop, 'node_modules/.bin');
+    write(join(lent, 'guild-lent'), '#!/bin/sh\n');
+    chmodSync(join(lent, 'guild-lent'), 0o755);
+    write(join(lent, 'guild-lent.cmd'), '@exit /b 0\r\n');
+    const name = Object.keys(process.env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH';
+    const env = {
+      ...process.env,
+      [name]: `${lent}${delimiter}${process.env[name]}`,
+      npm_config_yes: '',
+      npm_config_local_prefix: shop,
+    };
+    const verify = (command: string) =>
+      spawnSync(process.execPath, [bin, 'profile', 'verify', KEY, command], {
+        cwd: shop,
+        env,
+        encoding: 'utf8',
+      });
+
+    const missing = verify('guild-lent');
+
+    expect(missing.stderr).toContain('could not start');
+    expect(missing.status).toBe(1);
+    expect(verify('node check.cjs').stdout).toContain('{}');
+  });
+
   it('checks the recorded command again and removes a date that is no longer true', async () => {
     const shop = await withProgram('');
     done(shop, 'verify', KEY, 'node check.cjs');
@@ -244,6 +274,9 @@ it('installs the skill that holds the interview', async () => {
   const shop = await project(folder, STRUCTURE);
 
   for (const repository of [shop, join(shop, 'back')]) {
-    expect(read(repository, '.claude/skills/guild-setup/SKILL.md')).toContain('name: guild-setup');
+    const skill = read(repository, '.claude/skills/guild-setup/SKILL.md');
+    expect(skill).toContain('name: guild-setup');
+    // Without --no, npx downloads and runs another package called "guild" when this one is not installed.
+    expect(skill).not.toContain('npx guild');
   }
 });

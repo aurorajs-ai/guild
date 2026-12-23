@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { delimiter } from 'node:path';
 import type { Readable } from 'node:stream';
 
 /**
@@ -12,7 +13,12 @@ export function runCommand(
 ): Promise<{ started: boolean; exitCode: number }> {
   return new Promise((resolve, reject) => {
     // Without input, a command that asks something ends instead of waiting forever.
-    const child = spawn(command, { cwd: folder, shell: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(command, {
+      cwd: folder,
+      env: environment(),
+      shell: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
     let errors = '';
     const show = (stream: Readable, write: (text: string) => void): void => {
       stream.setEncoding('utf8').on('data', write);
@@ -33,6 +39,24 @@ export function runCommand(
       resolve({ started, exitCode });
     });
   });
+}
+
+/**
+ * The environment without what `npx` adds for Guild. Its programs and options belong to the repository where
+ * Guild runs, and the command must also work without them.
+ */
+function environment(): NodeJS.ProcessEnv {
+  const added = /[\\/](node_modules[\\/]\.bin|node-gyp-bin)[\\/]?$/;
+  const env = { ...process.env };
+  for (const [name, value = ''] of Object.entries(env)) {
+    // Windows accepts any case in the names.
+    if (name.toUpperCase() === 'PATH') {
+      env[name] = value.split(delimiter).filter((folder) => !added.test(folder)).join(delimiter);
+    } else if (/^npm_config_(yes|local_prefix)$/i.test(name)) {
+      delete env[name];
+    }
+  }
+  return env;
 }
 
 /**

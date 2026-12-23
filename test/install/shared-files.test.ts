@@ -78,6 +78,20 @@ node_modules/
   });
 });
 
+describe('a damaged block in .gitignore', () => {
+  const [begin, end] = ['# guild:begin (written by Guild, do not edit)', '# guild:end'];
+
+  it.each([
+    ['without its end', [begin, 'a', '*.log']],
+    ['without its beginning', ['a', end, '*.log']],
+    ['with two beginnings', [begin, 'a', '*.log', begin, 'a', end]],
+    ['with two ends', [begin, 'a', end, '*.log', end]],
+    ['in the wrong order', [end, '*.log', begin]],
+  ])('is refused %s, because the rules of the project could be lost', (_, lines) => {
+    expect(() => withGitignoreBlock(`${lines.join('\n')}\n`, [])).toThrow('damaged Guild block');
+  });
+});
+
 describe('CLAUDE.md', () => {
   it('is created with the reference to the method', () => {
     expect(withMethodReference(undefined)).toBe('@.guild/method.md\n');

@@ -44,12 +44,20 @@ export function withGitignoreBlock(current: Text, nested: readonly string[]): st
   ].join(eol);
   if (current === undefined) return block + eol;
 
+  const starts = current.split(BLOCK_START).length - 1;
+  const ends = current.split(BLOCK_END).length - 1;
+  if (starts === 0 && ends === 0) return appended(current, block);
+
   const start = current.indexOf(BLOCK_START);
-  const end = current.indexOf(BLOCK_END, start);
-  if (start >= 0 && end >= 0) {
-    return current.slice(0, start) + block + current.slice(end + BLOCK_END.length);
+  const end = current.indexOf(BLOCK_END);
+  // Nobody can say which rules of a damaged block belong to the project.
+  if (starts !== 1 || ends !== 1 || end < start) {
+    throw new Error(
+      `has a damaged Guild block. Leave one line "${BLOCK_START}" and, after it, one line "${BLOCK_END}", ` +
+        'with the rules of the project outside of them',
+    );
   }
-  return appended(current, block);
+  return current.slice(0, start) + block + current.slice(end + BLOCK_END.length);
 }
 
 /** Makes Claude Code read the method of Guild together with the instructions of the project. */

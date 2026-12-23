@@ -42,6 +42,10 @@ coordination repository is.
 - **WHEN** a declared repository does not exist at its path
 - **THEN** `guild init` installs the others, names the missing one and states how to complete it
 
+#### Scenario: Declared folder without its own Git repository
+- **WHEN** a declared path has files and is not a Git repository
+- **THEN** `guild init` writes nothing and explains that a monorepo is one repository with path `.`
+
 ### Requirement: Coordination repository stays clean
 In a project with several repositories, the coordination repository SHALL ignore the nested clones, so
 that their content is never committed to it.
@@ -62,6 +66,14 @@ entries.
 #### Scenario: Existing hooks
 - **WHEN** the Claude Code settings already contain hooks of the project
 - **THEN** those hooks are kept and the Guild entry is added
+
+#### Scenario: Shared file with another encoding
+- **WHEN** a shared file is not UTF-8
+- **THEN** the command names the file and writes nothing
+
+#### Scenario: Damaged Guild block
+- **WHEN** the Guild block of `.gitignore` has lost one of its two marks
+- **THEN** the command names the file and writes nothing
 
 ### Requirement: Status line
 Guild SHALL install a Claude Code status line that shows the model, the folder, the Git branch, the number

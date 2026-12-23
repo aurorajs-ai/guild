@@ -7,7 +7,13 @@ import { missingValues, type MissingValue } from '../profile/missing.js';
 import { parseProfile } from '../profile/parse.js';
 import { claudeIn, claudeProblems } from './claude.js';
 import { developerOf, type Developer } from './identity.js';
-import { guildProblems, installCommand, npmToolProblems, type ToolProblem } from './tools.js';
+import {
+  guildProblems,
+  installCommand,
+  npmToolProblems,
+  repositoryProblems,
+  type ToolProblem,
+} from './tools.js';
 
 /** The result of `guild check`. Its JSON is an interface for other programs. */
 export interface Readiness {
@@ -36,8 +42,11 @@ export async function check(folder: string, only?: string): Promise<Readiness> {
   const affects = (repo: string | undefined, id: string): boolean => !repo || repo === id;
   const isChecked = ({ repo }: { repo?: string }): boolean => !only || affects(repo, only);
 
-  const clones = clonesOf(root, profile).map(({ id, path }) => ({ id, path: join(root, path) }));
+  // The clones are inside the main checkout, and the profile can come from a worktree.
+  const place = repositoryOf(root).main;
+  const clones = clonesOf(place, profile).map(({ id, path }) => ({ id, path: join(place, path) }));
   const tools = [
+    ...repositoryProblems(place, profile),
     ...guildProblems({ installed: packageVersion(), current, root, clones }),
     ...npmToolProblems(PACKAGE_FOLDER, installCommand(current)),
     ...(await claudeProblems(claudeIn(current), [current, main])),

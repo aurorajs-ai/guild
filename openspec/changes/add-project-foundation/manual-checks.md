@@ -22,3 +22,13 @@ moment.
 
 Not checked: an interactive terminal session, the permission prompt before `guild profile verify` (the
 sessions allowed every `npx guild` command), another model, and the skill on Linux or Windows.
+
+## npx without the packages of the project
+
+Checked on macOS with npm 11.20.0, without a terminal and against a local registry that served a harmless
+package called `guild`:
+
+- `npx guild profile next` downloaded that package and ran it without asking.
+- `npx --no guild profile next` read its description, refused to install it and ran nothing.
+
+The skill was not run again in a real session after its commands received `--no`.
