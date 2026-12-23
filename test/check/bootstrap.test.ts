@@ -3,8 +3,11 @@ import { mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import { installCommand } from '../../src/check/tools.js';
-import { commitAll, git, temporaryFolder, write } from '../install/project.js';
+import { init } from '../../src/install/init.js';
+import { commitAll, git, repository, temporaryFolder, write } from '../install/project.js';
+import { COMPLETE_PROFILE, edited } from '../profile/fixture.js';
 import {
   COMPLETE,
   installGuild,
@@ -25,7 +28,10 @@ beforeEach(() => {
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 /** Starts a session in a folder and returns the message that the developer sees. */
-function session(cwd: string, checkout = cwd): string | undefined {
+const session = (cwd: string, checkout = cwd): string | undefined => start(cwd, checkout).message;
+
+/** Starts a session in a folder and returns what the developer sees and what Claude receives. */
+function start(cwd: string, checkout = cwd): { message?: string; context: string } {
   const result = spawnSync(
     process.execPath,
     [join(checkout, '.guild', 'bootstrap.mjs'), 'session-start'],
@@ -39,14 +45,16 @@ function session(cwd: string, checkout = cwd): string | undefined {
   );
   expect(result.stderr).toBe('');
   expect(result.status).toBe(0);
-  if (result.stdout === '') return undefined;
   const { systemMessage, hookSpecificOutput } = JSON.parse(result.stdout);
-  expect(hookSpecificOutput).toEqual({
-    hookEventName: 'SessionStart',
-    additionalContext: systemMessage,
-  });
-  return systemMessage;
+  expect(hookSpecificOutput.hookEventName).toBe('SessionStart');
+  const context: string = hookSpecificOutput.additionalContext;
+  // Claude also receives everything that the developer sees.
+  if (systemMessage) expect(context.startsWith(systemMessage)).toBe(true);
+  return { message: systemMessage, context };
 }
+
+/** Reads the values that Claude receives after the message and the first line. */
+const values = (context: string) => parse(context.slice(context.indexOf('project:')));
 
 describe('session start without the packages', () => {
   it.each([
@@ -92,7 +100,7 @@ describe('session start with the packages', () => {
     return shop;
   }
 
-  it('says nothing when everything is available', async () => {
+  it('shows nothing when everything is available', async () => {
     const shop = await installed(COMPLETE);
     mkdirSync(join(shop, 'docs'));
 
@@ -149,6 +157,160 @@ describe('session start with the packages', () => {
     const shop = await installed(COMPLETE);
     write(join(shop, '.guild/profile.yaml'), 'schema: 1\ntoken: x\n');
 
-    expect(session(shop)).toContain('2:1 token: unknown key');
+    const { message, context } = start(shop);
+
+    expect(message).toContain('2:1 token: unknown key');
+    expect(context).toBe(message);
+  });
+});
+
+describe('profile values at session start', () => {
+  const COMMANDS = {
+    back: {
+      install: { run: 'npm ci', verified: '2027-01-08' },
+      build: { notApplicable: 'Interpreted service' },
+      test: { run: 'npm test' },
+      format: { run: 'npm run format' },
+    },
+    front: {
+      install: { run: 'npm ci' },
+      build: { run: 'npm run build' },
+      test: { run: 'npm test' },
+      format: { run: 'npm run format' },
+    },
+  };
+
+  async function installed(profile = COMPLETE_PROFILE): Promise<string> {
+    const shop = await project(folder, profile);
+    installGuild(shop);
+    installGuild(join(shop, 'back'));
+    write(join(shop, '.guild/local.yaml'), 'developer: ana\n');
+    return shop;
+  }
+
+  it('gives every repository in the coordination repository, without a message', async () => {
+    const shop = await installed();
+
+    const { message, context } = start(shop);
+
+    expect(message).toBeUndefined();
+    expect(context).toContain(join(shop, '.guild', 'profile.yaml'));
+    expect(values(context)).toEqual({
+      project: { language: 'es' },
+      triage: {
+        minor: 'Change a label',
+        medium: 'Add a filter',
+        complex: 'Change the payment flow',
+      },
+      architecture: { needsApproval: ['new module'] },
+      security: { surface: ['authentication'] },
+      developer: 'ana',
+      repos: [
+        { id: 'back', folder: join(shop, 'back'), branch: 'main', commands: COMMANDS.back },
+        { id: 'front', folder: join(shop, 'front'), branch: 'main', commands: COMMANDS.front },
+      ],
+      missing: [],
+    });
+  });
+
+  it('gives only the current repository in a clone', async () => {
+    const shop = await installed();
+    const back = join(shop, 'back');
+
+    const { context } = start(back);
+
+    expect(values(context).repos).toEqual([
+      { id: 'back', folder: back, branch: 'main', commands: COMMANDS.back },
+    ]);
+  });
+
+  it('gives the folder of the worktree, not the one of the main checkout', async () => {
+    const shop = repository(join(folder, 'shop'));
+    const answers = COMPLETE_PROFILE.replace(/ {2}# The web shop\.[^]*?(?=architecture:)/, '').replace(
+      './back',
+      '.',
+    );
+    await init(shop, { answers });
+    commitAll(shop);
+    const task = join(shop, '.claude', 'worktrees', 'task');
+    git(shop, 'worktree', 'add', '--quiet', task);
+    installGuild(task);
+
+    expect(values(start(task, shop).context).repos).toMatchObject([{ id: 'back', folder: task }]);
+  });
+
+  it('gives the folders of the clones in a worktree of the coordination repository', async () => {
+    const shop = await installed();
+    commitAll(shop);
+    const task = join(folder, 'task');
+    git(shop, 'worktree', 'add', '--quiet', task);
+    installGuild(task);
+
+    const { repos } = values(start(task).context);
+
+    expect(repos[0].folder).toBe(join(shop, 'back'));
+  });
+
+  it('says which value is missing, who answers it and that nobody recorded the developer', async () => {
+    const profile = edited('surface: [ authentication ]', 'surface: null');
+    const shop = await installed(`${profile}pending:\n  - { key: security.surface, owner: luis }\n`);
+    rmSync(join(shop, '.guild/local.yaml'));
+
+    const { message, context } = start(shop);
+
+    expect(message).toContain('1 value is missing');
+    expect(values(context)).toMatchObject({
+      security: { surface: null },
+      developer: null,
+      missing: [{ key: 'security.surface', owner: 'luis' }],
+    });
+  });
+
+  it('names only the missing values that it gives', async () => {
+    const shop = await installed(
+      edited('purpose: Sell spare parts', 'purpose: null', edited('test: { run: npm test }', 'test: null')),
+    );
+
+    expect(values(start(shop).context).missing).toEqual([
+      { key: 'repos.back.commands.test', owner: 'ana' },
+    ]);
+  });
+
+  it('gives the values although a tool is missing', async () => {
+    const shop = await installed();
+    env = withClaude(folder, []);
+
+    const { message, context } = start(shop);
+
+    expect(message).toContain('Superpowers is not installed');
+    expect(message).not.toContain('Change a label');
+    expect(values(context).triage.minor).toBe('Change a label');
+  });
+
+  it('gives a long value complete', async () => {
+    const long = `Change ${'a label '.repeat(500)}and nothing else`;
+    const shop = await installed(edited('Change a label', long));
+
+    expect(values(start(shop).context).triage.minor).toBe(long);
+  });
+
+  it('names the file instead of a part when Claude Code would cut the values', async () => {
+    const long = 'a label '.repeat(1300).trim();
+    const shop = await installed(edited('Change a label', long));
+
+    const { context } = start(shop);
+
+    expect(context.length).toBeLessThan(1000);
+    expect(context).toContain('too long');
+    expect(context).toContain(join(shop, '.guild', 'profile.yaml'));
+    expect(context).not.toContain('a label');
+  });
+
+  it('adds little text of its own', async () => {
+    const shop = await installed();
+
+    const { context } = start(shop);
+
+    expect(context.length - JSON.stringify(values(context)).length).toBeLessThan(700);
   });
 });

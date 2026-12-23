@@ -108,7 +108,24 @@ have the files of Guild, is not ready. A tool that could not be checked counts a
 ready; an absent identity does not.
 
 When a Claude Code session starts, Guild shows a message if a tool or a mandatory value is missing. It
-never stops the session.
+never stops the session. It also gives Claude, without showing them, the values of the profile that the method
+uses: the language, the examples of each size, the changes that need approval, the security surface, and the
+branch and commands of the repository. If they are longer than the 10,000 characters that Claude Code accepts,
+Claude receives the path of the profile instead.
+
+## Specifications
+
+Guild fixes a version of [OpenSpec](https://github.com/Fission-AI/OpenSpec) and runs it in the current
+repository, without a global installation:
+
+```sh
+npx --no guild openspec new change add-cart-total
+npx --no guild openspec validate add-cart-total --strict
+npx --no guild openspec archive add-cart-total --yes
+```
+
+The specifications stay in the repository where the command runs, also when it is cloned inside another one.
+Guild turns off the usage statistics of OpenSpec; to send them, set `OPENSPEC_TELEMETRY=1`.
 
 ## Update
 

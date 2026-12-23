@@ -23,6 +23,10 @@ the branch and commands of the current repository. It MUST NOT shorten a value o
 - **WHEN** one of these values is missing
 - **THEN** Claude receives that it is missing and who must answer it
 
+#### Scenario: Values too long for the session
+- **WHEN** the values do not fit in the text that Claude Code accepts from a hook
+- **THEN** Claude receives none of them, the reason and the path of the profile
+
 #### Scenario: Missing tool
 - **WHEN** Superpowers is not installed and the packages of Guild are
 - **THEN** the developer sees the warning and Claude also receives the context

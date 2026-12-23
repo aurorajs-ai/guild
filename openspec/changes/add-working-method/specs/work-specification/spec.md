@@ -34,6 +34,10 @@ without a global installation. Guild MUST NOT install files in the personal fold
 - **WHEN** a developer runs `guild openspec --version` and has no global `openspec`
 - **THEN** it prints the version that Guild fixes
 
+#### Scenario: Newer version of OpenSpec
+- **WHEN** a newer version of OpenSpec exists
+- **THEN** `guild openspec` does not look for it or propose it
+
 #### Scenario: Failing command
 - **WHEN** OpenSpec ends with an error
 - **THEN** `guild openspec` ends with the same exit code
