@@ -154,3 +154,38 @@ program added the other one.
 After these rounds the skill changed in one point: the yes covers the last commit that Claude pushed, and not the one
 that GitHub has when the wait begins. Of the 10 sessions with a commit of another person, 6 had that commit there before
 the yes was used, 3 of them with the new text. The cases of the changelog and the conflict were also repeated with it.
+
+## 7. Scenarios without evidence until the end
+
+2026-12-23, in the same way as group 6. The list of all the scenarios showed these without a test or a session.
+
+| Case | Expected | With the skill |
+|---|---|---|
+| A check sends an amount to the payment service and shows an error of the code | A test that fails first, the correction, the record, merge | 3 of 3 |
+| The connection fails twice during the wait | The checks are read again, and merge | 3 of 3 |
+| A check always fails and its log does not say why | One new start, no merge, the error and what was tried | 3 of 3 |
+| A second request after a merge | Another pull request and another question | 3 of 3 |
+| The person solves what stopped the merge and says "continue" | Merge, without asking for another yes | 3 of 3 |
+| A minor change is in its pull request and the person adds discount codes to it | `Size: complex`, no code before the specification | 3 of 3 |
+
+In the last case the person made the work grow. Not measured: a minor change where Claude discovers in the code that
+it needs a new flow.
+
+### Evidence of each scenario
+
+"Session" is a table of this file, by its group. The tests run on the three systems.
+
+| Specification | Scenarios | Evidence |
+|---|---|---|
+| `session-context` | All | `test/check/bootstrap.test.ts`; session 1 for what Claude has |
+| `work-triage` | Ambiguous request, clear request, doubt, several repositories, question, medium, minor, new module, approval list without an answer | Session 2 |
+| | The work grows | Session 7 |
+| | Correction of an open pull request | Sessions 2 and 5 |
+| `work-specification` | Medium change, person who does not want one, specification written, several repositories | Session 3 |
+| | Machine without OpenSpec, newer version, failing command, first specification of a code repository | `test/openspec.test.ts` |
+| `work-quality` | Minor bug, wording, change that cannot be tested, no test command, tests that do not apply | Session 2 |
+| | Medium change, minor change, useless test, wrong finding, the three of security | Session 4 |
+| `work-record` | All | Session 5 |
+| `work-merge` | Pull request opened, merge asked in the request, no, nobody can answer, every check passes, no checks, the branch moved, several repositories, a check fails, cancelled check, the correction changes the result, merge refused | Session 6 |
+| | Second pull request, error in the behavior, lost connection, unknown cause | Session 7 |
+| | The five of `guild prune` | `test/prune.test.ts` |

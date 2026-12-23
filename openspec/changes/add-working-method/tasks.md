@@ -39,7 +39,7 @@ Each group is one pull request. A task that depends on the model is checked with
 ## 7. Integration
 
 - [ ] 7.1 Extend the test with the packed file: the new files, the context in a real session and `guild openspec`; verify on the three systems
-- [ ] 7.2 Check each scenario of the six specs against its test or its manual result; verify that none is left without evidence
+- [x] 7.2 Check each scenario of the six specs against its test or its manual result; verify that none is left without evidence
 
 ## Workflow follow-up
 
