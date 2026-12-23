@@ -94,6 +94,19 @@ describe('guild openspec', () => {
     expect(existsSync(join(back, 'openspec'))).toBe(false);
   });
 
+  it('creates it there also with an option before the command', () => {
+    expect(openspec(back, '--no-color', 'new', 'change', 'add-total').status).toBe(0);
+
+    expect(changes(back)).toContain('add-total');
+    expect(changes(shop)).toEqual([]);
+  });
+
+  it.each([[['--help']], [['Bad Name']]])('leaves no folder when %j creates no change', (args) => {
+    openspec(back, 'new', 'change', ...args);
+
+    expect(existsSync(join(back, 'openspec'))).toBe(false);
+  });
+
   it('creates no folder for another command', () => {
     openspec(back, 'list');
 
