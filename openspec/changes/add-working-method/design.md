@@ -62,6 +62,11 @@ The table of the method:
 | Test first | When the behavior changes | When the behavior changes | When the behavior changes |
 | Reviewers | None | One | Two, independent |
 
+The size of a minor change goes only in the pull request. In 78 real sessions Claude said the size of every medium
+and complex change before it started, because a person must decide something there. In 8 minor changes it did the
+work well and did not say the size first, and a more insistent text did not improve it. The person who merges
+still sees the size before they decide.
+
 ### 3. Superpowers gives the discipline and Guild decides when
 
 Several Superpowers skills start on their own and cover the same steps, so `method.md` says what to do with each:

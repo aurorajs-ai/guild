@@ -7,13 +7,13 @@ Each group is one pull request. A task that depends on the model is checked with
 
 - [x] 1.1 Make `guild session-start` return the message and the context separately and `bootstrap.mjs` place each one; verify with tests that the developer sees no message when nothing is missing and that an invalid profile leaves the session usable
 - [x] 1.2 Build the context from the profile; verify with tests in a single repository, a coordination repository, a code repository, a worktree with and without packages, without Superpowers, with missing values and without identity, and measure in a real session what happens with a context of more than 10,000 characters
-- [ ] 1.3 Add `guild openspec`; verify on the three systems the fixed version, the exit code, arguments with spaces and quotes, and a whole change from `new change` to `archive` in a repository cloned inside another one
+- [x] 1.3 Add `guild openspec`; verify on the three systems the fixed version, the exit code, arguments with spaces and quotes, and a whole change from `new change` to `archive` in a repository cloned inside another one
 - [x] 1.4 Document both in `README.md`; verify that each documented command runs as written
 
 ## 2. Triage and tests
 
-- [ ] 2.1 Record how Claude behaves without the method in the scenarios of `work-triage` and of the test-first requirement; verify that `manual-checks.md` holds each result
-- [ ] 2.2 Write `method.md` with the sizes, clear request, approval, test first and own branch, in 80 lines at most; verify with a test of its length and with the same scenarios in real sessions
+- [x] 2.1 Record how Claude behaves without the method in the scenarios of `work-triage` and of the test-first requirement; verify that `manual-checks.md` holds each result
+- [x] 2.2 Write `method.md` with the sizes, clear request, approval, test first and own branch, in 80 lines at most; verify with a test of its length and with the same scenarios in real sessions
 
 ## 3. Specification
 
@@ -27,7 +27,7 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 5. Pull request
 
-- [ ] 5.1 Write the `guild-pull-request` skill with the record; verify in real sessions a minor change, a medium one, a skipped review, a failing suite and a project with its own template
+- [ ] 5.1 Write the `guild-pull-request` skill with the record; verify in real sessions a minor change, whose pull request always says the size and its reason, a medium one, a skipped review, a failing suite and a project with its own template
 - [ ] 5.2 Verify the case without `gh`: the branch is pushed and the person receives the text
 
 ## 6. Integration
