@@ -3,13 +3,22 @@
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SUPERPOWERS, withClaude } from '../check/project.js';
 import { commitAll, git, read, repository, temporaryFolder, write } from '../install/project.js';
 
 const PACKAGE = fileURLToPath(new URL('../..', import.meta.url));
+const TEMPLATES = join(PACKAGE, 'templates');
+const SKILLS = readdirSync(join(TEMPLATES, 'skills'));
+/** The files that Guild installs in every repository, with their place there. */
+const FILES = Object.entries({ guild: '.guild', skills: '.claude/skills' }).flatMap(([from, to]) =>
+  readdirSync(join(TEMPLATES, from), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(relative(join(TEMPLATES, from), entry.parentPath), entry.name))
+    .map((file) => ({ template: join(TEMPLATES, from, file), place: join(to, file) })),
+);
 
 let folder: string;
 let tarball: string;
@@ -54,8 +63,8 @@ function completeProfile(root: string): void {
   }
 }
 
-/** Opens a real session and returns the skills and the messages of its hooks. */
-function session(cwd: string): { skills: string[]; messages: string[] } {
+/** Opens a real session and returns its skills, and the messages and the context of its hooks. */
+function session(cwd: string): { skills: string[]; messages: string[]; context: string } {
   // An empty configuration keeps the login, the plugins and the hooks of the developer out. Claude Code
   // runs the hook and lists the skills before it asks for a login, so no model is called.
   const env: NodeJS.ProcessEnv = {
@@ -72,11 +81,13 @@ function session(cwd: string): { skills: string[]; messages: string[] } {
   rmSync(env.CLAUDE_CONFIG_DIR ?? '', { recursive: true, force: true, maxRetries: 5 });
 
   const events = stdout.split('\n').filter((line) => line.startsWith('{')).map((line) => JSON.parse(line));
+  const answers = events
+    .filter(({ subtype, stdout: text }) => subtype === 'hook_response' && text)
+    .map(({ stdout: text }) => JSON.parse(text));
   return {
     skills: events.find(({ subtype }) => subtype === 'init')?.skills ?? [],
-    messages: events
-      .filter(({ subtype, stdout: text }) => subtype === 'hook_response' && text)
-      .map(({ stdout: text }) => JSON.parse(text).systemMessage),
+    messages: answers.map(({ systemMessage }) => systemMessage),
+    context: answers.map(({ hookSpecificOutput }) => hookSpecificOutput?.additionalContext ?? '').join('\n'),
   };
 }
 
@@ -134,7 +145,10 @@ ${Object.entries(repos).map(([id, path]) => `  - { id: ${id}, path: ${path}, own
       write(join(path, '.guild/method.md'), 'The method of an older version');
     }
     done(shop, 'npx --no guild update');
-    for (const path of all()) expect(git(path, 'status', '--porcelain')).toBe('');
+    for (const path of all()) {
+      expect(git(path, 'status', '--porcelain')).toBe('');
+      for (const { template, place } of FILES) expect(read(path, place), place).toBe(read(template));
+    }
   });
 
   it('has the skill and the check in a real session of each repository', () => {
@@ -142,10 +156,12 @@ ${Object.entries(repos).map(([id, path]) => `  - { id: ${id}, path: ${path}, own
     if (first) install(join(shop, first));
 
     for (const path of all()) {
-      const { skills, messages } = session(path);
+      const { skills, messages, context } = session(path);
       const installed = path === shop || path === join(shop, first ?? '.');
 
-      expect(skills).toContain('guild-setup');
+      expect(skills).toEqual(expect.arrayContaining(SKILLS));
+      // Only the installed package can read the profile.
+      if (installed) expect(context).toContain('developer: ana');
       expect(messages).toEqual([
         expect.stringContaining(installed ? 'Superpowers is not installed' : 'Guild is not installed'),
       ]);
