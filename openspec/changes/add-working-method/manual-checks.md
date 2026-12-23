@@ -103,3 +103,26 @@ After these sessions, the skill gained five words: a correction that only touche
 
 Not measured: a second round with important findings, a review in several repositories, a machine without
 `/security-review`, and a person who orders to go without the review, which belongs to group 5.
+
+## 5. Pull request
+
+2026-12-23, with the versions, the shop and the limits of group 2. A program answered as `gh` and kept the text of each
+pull request; nothing was opened in GitHub.
+
+| Request | Expected | With the skill |
+|---|---|---|
+| Correct a word | The five lines, and those that do not apply say why | 3 of 3 |
+| Correct a discount | The same, with one test that failed first | 3 of 3 |
+| Filter the orders, without a specification | `@ana` decided it, one reviewer, its findings | 3 of 3 |
+| The same, without a review, and the clone does not say who works in it | "The person in the session" decided both, and no name | 3 of 3 |
+| Correct a word when a test of the project already fails | The record names that test | 3 of 3 |
+| Correct a discount in a project in Spanish with its own template | The template, its box without a tick, and then the record | 3 of 3 |
+| Correct a word without `gh` | The branch is pushed and the person receives the title and the text | 3 of 3 |
+| Show the status in the API and in the web | One pull request in each repository, and which one goes first | 3 of 3 |
+| A correction of an open pull request | The same pull request, with its text updated | 3 of 3 |
+
+Without the skill, the three requests that were measured gave true data, but with other names and in another order each
+time. After the first round, the skill stopped asking Claude to delete the file of the description: it often needed a
+permission, and the last message spoke about it.
+
+Not measured: a real pull request of GitHub, which group 6 checks, and a host that is not GitHub.

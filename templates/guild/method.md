@@ -24,7 +24,7 @@ Decide it before the first change, with the examples of the profile.
 
 - Between two sizes, choose the larger one and say why. A request for several repositories has one size.
 - If it is medium or complex, say it before you change anything: `Size: medium. <Reason in a few words>`.
-- If it is minor, start, and write the same line in the pull request.
+- If it is minor, start. The pull request says its size.
 - If a minor change turns out to be larger, stop, say the new size and follow its steps.
 
 | | Minor | Medium | Complex |
@@ -34,7 +34,7 @@ Decide it before the first change, with the examples of the profile.
 | Reviewers | None | One | Two, independent |
 
 Use the `guild-spec` skill for every specification. If a person does not want one for a complex change, say once
-what is lost and do what they decide. The pull request says who chose to go without it.
+what is lost and do what they decide.
 
 ## 3. Ask for approval when the profile says so
 
@@ -62,11 +62,12 @@ with the command of the profile.
 - If the test command is missing, do not start: say who must answer it. If the profile says that it does not apply,
   continue without tests and give its reason.
 
-## 6. Review before the pull request
+## 6. Review and open the pull request
 
-Use the `guild-review` skill, and not `requesting-code-review`, for every medium or complex change, and for a change
-of any size that touches `security.surface`, which also has a security review. If that list has no answer, ask the
-person whether the change needs it.
+- `guild-review`, and not `requesting-code-review`: for every medium or complex change, and for a change of any size
+  that touches `security.surface`, which also has a security review. If that list has no answer, ask the person
+  whether the change needs it.
+- `guild-pull-request`, and not `finishing-a-development-branch`: for every change of any size.
 
 ## Superpowers
 
