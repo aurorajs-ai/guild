@@ -62,7 +62,14 @@ describe('files owned by Guild', () => {
     expect(() => install('2.0.0', { 'guild/method.md': 'two' })).not.toThrow();
   });
 
-  it.each(['../outside.txt', '.guild/profile.yaml', '.guild/../src/index.ts', 'package.json'])(
+  it.each([
+    '../outside.txt',
+    '.guild/profile.yaml',
+    '.guild/../src/index.ts',
+    'package.json',
+    '.claude/settings.json',
+    '.claude/skills/own/SKILL.md',
+  ])(
     'never removes %s, even when the manifest names it',
     (path) => {
       write(join(repository, path), 'project');

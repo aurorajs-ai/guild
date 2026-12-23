@@ -1,10 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, posix, relative, sep, win32 } from 'node:path';
 import { stringify } from 'yaml';
 import { packageVersion, TEMPLATES } from '../package.js';
 import type { Profile } from '../profile/parse.js';
 import type { FileChange } from './changes.js';
 import { ownedFileChanges } from './owned-files.js';
+import { readText } from './read-text.js';
 import {
   withClaudeSettings,
   withGitignoreBlock,
@@ -25,6 +26,7 @@ export function installation(root: string, profile: Profile): Installation {
   const nested = nestedRepositories(profile);
   const paths = nested.flatMap(({ path }) => path ?? []);
   const cloned = clonesOf(root, profile);
+  for (const path of paths) checkPlace(join(root, path));
 
   return {
     changes: [
@@ -39,6 +41,26 @@ export function installation(root: string, profile: Profile): Installation {
   };
 }
 
+/** Stops at a place that Guild would hide from Git, or that would give the project a second profile. */
+function checkPlace(place: string): void {
+  if (!existsSync(place)) return;
+  if (!existsSync(join(place, '.git'))) {
+    // An empty folder is a repository that is not cloned yet.
+    if (statSync(place).isDirectory() && readdirSync(place).length === 0) return;
+    throw new Error(
+      `${place} is not a Git repository. Clone the repository there. If it is a folder of this one, ` +
+        'the project has one repository, with the path "."',
+    );
+  }
+  const profile = join(place, '.guild', 'profile.yaml');
+  if (existsSync(profile)) {
+    throw new Error(
+      `${profile} is a second profile, and a project has only one profile. ` +
+        'Keep the values that you need, delete the file and run the command again',
+    );
+  }
+}
+
 /** Lists the nested repositories of a project that are on this machine. */
 export function clonesOf(root: string, profile: Profile): { id: string; path: string }[] {
   return nestedRepositories(profile).flatMap(({ id, path }) =>
@@ -46,7 +68,8 @@ export function clonesOf(root: string, profile: Profile): { id: string; path: st
   );
 }
 
-function nestedRepositories(profile: Profile): { id: string; path: string | undefined }[] {
+/** Lists the repositories of a project that are not the one of the profile. */
+export function nestedRepositories(profile: Profile): { id: string; path: string | undefined }[] {
   return (profile.repos ?? [])
     .map(({ id, path }) => ({ id, path: path ? pathInside(path) : undefined }))
     .filter(({ path }) => path !== '.');
@@ -65,8 +88,10 @@ function repositoryChanges(repository: string, nested: readonly string[]): FileC
   const version = packageVersion();
   const shared = (name: string, change: (text: string | undefined) => string): FileChange => {
     const path = join(repository, name);
+    const current = existsSync(path) ? readText(path) : undefined;
+    const mark = current?.startsWith('\ufeff') ? '\ufeff' : '';
     try {
-      return { path, content: change(existsSync(path) ? readFileSync(path, 'utf8') : undefined) };
+      return { path, content: mark + change(current?.slice(mark.length)) };
     } catch (error) {
       throw new Error(`${path} ${(error as Error).message}`, { cause: error });
     }

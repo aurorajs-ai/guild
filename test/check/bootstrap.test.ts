@@ -142,7 +142,7 @@ describe('session start with the packages', () => {
   it('asks for the identity when it cannot say which values are yours', async () => {
     const shop = await installed(WITHOUT_BACK_TEST);
 
-    expect(session(shop)).toContain('npx guild identity <ana|luis>');
+    expect(session(shop)).toContain('npx --no guild identity <ana|luis>');
   });
 
   it('shows the error of an invalid profile and does not stop the session', async () => {

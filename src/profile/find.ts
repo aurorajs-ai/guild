@@ -16,9 +16,14 @@ export interface Project {
 export function findProject(folder: string): Project {
   const { current, main } = repositoryOf(folder);
   const profile = profileIn(current);
-  if (existsSync(profile)) return { root: current, profile };
-
   const link = join(current, '.guild', 'link.yaml');
+  if (existsSync(profile)) {
+    if (!existsSync(link)) return { root: current, profile };
+    throw new Error(
+      `${join(current, '.guild')} has profile.yaml and link.yaml, and a project has only one profile. ` +
+        'Delete the file that is wrong',
+    );
+  }
   if (!existsSync(link)) throw new Error(`Guild is not installed in ${current}`);
 
   const { repo, coordination } = readLink(link);

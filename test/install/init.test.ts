@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { init, type Prompter } from '../../src/install/init.js';
@@ -347,5 +347,70 @@ describe('guild update', () => {
 
   it('says that Guild is not installed', () => {
     expect(() => update(shop)).toThrow('Guild is not installed');
+  });
+});
+
+describe('content that Guild must not damage', () => {
+  it.each([
+    ['Latin-1', Buffer.from('# Espa\xf1ol\n', 'latin1')],
+    ['UTF-16', Buffer.from('\ufeff# Shop\n', 'utf16le')],
+  ])('stops before writing when a shared file is %s', async (_, content) => {
+    writeFileSync(join(shop, 'CLAUDE.md'), content);
+
+    await expect(answers(ONE)).rejects.toThrow(/CLAUDE\.md is not UTF-8/);
+
+    expect(readFileSync(join(shop, 'CLAUDE.md'))).toEqual(content);
+    expect(existsSync(join(shop, '.guild'))).toBe(false);
+  });
+
+  it('keeps the byte order mark of a shared file', async () => {
+    write(join(shop, 'package.json'), '\ufeff{\n  "name": "shop"\n}\n');
+
+    await answers(ONE);
+
+    const text = read(shop, 'package.json');
+    expect(text.startsWith('\ufeff{')).toBe(true);
+    expect(JSON.parse(text.slice(1))).toMatchObject({ name: 'shop', devDependencies: {} });
+  });
+
+  it('names the .gitignore whose block is damaged', async () => {
+    await answers(ONE);
+    write(join(shop, '.gitignore'), read(shop, '.gitignore').replace('# guild:end', 'secrets.txt'));
+
+    expect(() => update(shop)).toThrow(/\.gitignore has a damaged Guild block/);
+
+    expect(read(shop, '.gitignore')).toContain('secrets.txt');
+  });
+});
+
+describe('a declared path that cannot be a code repository', () => {
+  it('stops when it is a folder with files and without its own Git repository', async () => {
+    write(join(shop, 'back/index.txt'), 'code');
+
+    await expect(answers(TWO)).rejects.toThrow(/back.* is not a Git repository/);
+
+    expect(existsSync(join(shop, '.gitignore'))).toBe(false);
+  });
+
+  it('accepts an empty folder as a repository that is not cloned', async () => {
+    mkdirSync(join(shop, 'back'));
+
+    expect(await answers(TWO)).toMatchObject({ installed: ['.'], notCloned: ['back', 'front'] });
+  });
+
+  it('stops when a code repository has its own profile', async () => {
+    const back = repository(join(shop, 'back'));
+    await init(back, { answers: ONE });
+
+    await expect(answers(TWO)).rejects.toThrow(/back.*profile\.yaml.*one profile/);
+
+    expect(existsSync(join(back, '.guild/link.yaml'))).toBe(false);
+    expect(existsSync(join(shop, '.guild'))).toBe(false);
+  });
+
+  it('stops when two repositories have the same path', async () => {
+    await expect(answers(TWO.replace('path: front', 'path: back/'))).rejects.toThrow(
+      'back and front have the same path',
+    );
   });
 });

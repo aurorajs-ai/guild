@@ -49,6 +49,13 @@ tests.
   - Green on the three systems, with macOS on arm64: run 51191035846.
 - [x] 6.2 Check each scenario of the four specs against its test or its manual result; verify that none is left without evidence
 
+## 7. Findings of the review with fresh context
+
+- [x] 7.1 Keep the content of the project: stop at a shared file that is not UTF-8, at a damaged Guild block, at a second profile and at a declared folder that is not a repository; verify each one with a test that failed before
+- [x] 7.2 Report as not ready a repository without Guild or not on this machine, and leave no identity where Git would see it; verify each one with a test that failed before
+- [x] 7.3 Never let `npx` download another package, nor lend its programs to a verified command; verify with tests and with the packed file, on the three systems
+  - Green on the three systems, with macOS on arm64: run 51264092615.
+
 ## Workflow follow-up
 
 - Review the change with fresh context before merging it.

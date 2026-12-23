@@ -25,8 +25,11 @@ In the repository of your project, install that file and start the installation:
 
 ```sh
 npm install --save-dev /path/to/aurorajs.dev-guild-0.0.0.tgz
-npx guild init
+npx --no guild init
 ```
+
+Keep `--no` in every command. Without it, npx downloads an unrelated package called `guild` when the packages
+of the project are not installed.
 
 `guild init` asks for the name of the project, the team, its lead and the code repositories. Then it
 lists the data that is still missing. Commit the files that it wrote.
@@ -35,7 +38,8 @@ lists the data that is still missing. Commit the files that it wrote.
 
 Run `guild init` in the coordination repository, the one that holds the profile, with the code
 repositories cloned inside it. Guild installs its files in each clone. If you clone another one later,
-run `guild init` again: it keeps the recorded answers.
+run `guild init` again: it keeps the recorded answers. A code repository cannot have its own profile, and a
+folder of a monorepo is not a code repository: a monorepo is one repository with the path `.`.
 
 While Guild is not published, the code repositories declare a version that npm cannot find yet. Install
 the file of the package in each of them too, before `guild init`.
@@ -54,7 +58,7 @@ repos:
 ```
 
 ```sh
-npx guild init --answers answers.yaml
+npx --no guild init --answers answers.yaml
 ```
 
 If a structural answer is absent and there is no terminal, the command fails and writes nothing.
@@ -71,7 +75,7 @@ It reads the project, proposes each missing value and records it when you confir
 a command of your project. You can stop at any point: the next run continues with the first missing
 value. `/guild-setup back` asks only for the data of the repository `back`.
 
-The skill records the answers with `npx guild profile`, which also works without Claude Code:
+The skill records the answers with `npx --no guild profile`, which also works without Claude Code:
 
 | Command | Use |
 |---|---|
@@ -88,18 +92,19 @@ The terms are written as `"SKU=One product"` and the dates as `"2027-01-31=Launc
 Each developer says once who they are, with their identifier in the team. Git ignores the answer:
 
 ```sh
-npx guild identity ana
+npx --no guild identity ana
 ```
 
 Then this command says whether each repository is ready, what is missing, who must answer it and the
 command that solves it:
 
 ```sh
-npx guild check
+npx --no guild check
 ```
 
 `--repo <id>` checks one repository and `--json` prints the result for another program. The exit code is
-zero only when everything that was checked is ready. A tool that could not be checked counts as not
+zero only when everything that was checked is ready. A repository that is not on this machine, or that does not
+have the files of Guild, is not ready. A tool that could not be checked counts as not
 ready; an absent identity does not.
 
 When a Claude Code session starts, Guild shows a message if a tool or a mandatory value is missing. It
@@ -110,7 +115,7 @@ never stops the session.
 Install the new version in the repository that holds the profile, and run:
 
 ```sh
-npx guild update
+npx --no guild update
 ```
 
 It replaces the files of Guild in every cloned repository. Then install the packages of each code
@@ -126,4 +131,5 @@ repository and commit the changes.
 | `.guild/local.yaml` | Each developer; Git ignores it |
 
 In `package.json`, `.gitignore`, `CLAUDE.md` and `.claude/settings.json` Guild changes only its own
-entries. If your project already has a status line, Guild keeps it.
+entries. If your project already has a status line, Guild keeps it. These files must be UTF-8: Guild stops
+before it writes when one has another encoding.

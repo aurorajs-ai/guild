@@ -55,6 +55,22 @@ describe('links that leave the project', () => {
     expect(read(outside, 'mine.txt')).toBe('mine');
   });
 
+  // Windows allows links to files only with a special permission.
+  it.skipIf(process.platform === 'win32')('are removed without touching their target', async () => {
+    await init(shop, { answers: ANSWERS });
+    write(join(outside, 'mine.txt'), 'mine');
+    symlinkSync(join(outside, 'mine.txt'), join(shop, '.guild/old.txt'));
+    write(
+      join(shop, '.guild/manifest.json'),
+      JSON.stringify({ version: '1.0.0', files: ['.guild/old.txt'] }),
+    );
+
+    update(shop);
+
+    expect(readdirSync(join(shop, '.guild'))).not.toContain('old.txt');
+    expect(read(outside, 'mine.txt')).toBe('mine');
+  });
+
   it('stop the installation in a code repository', async () => {
     repository(join(outside, 'back'));
     linkFolder(join(outside, 'back'), join(shop, 'back'));

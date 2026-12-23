@@ -110,12 +110,16 @@ repos:
 ${Object.entries(repos).map(([id, path]) => `  - { id: ${id}, path: ${path}, owner: ana }\n`).join('')}`,
     );
     install(shop);
-    expect(done(shop, `npx guild init --answers "${answers}"`)).toContain('/guild-setup');
-    expect(run(shop, 'npx guild check', env).status).toBe(1);
+    expect(done(shop, `npx --no guild init --answers "${answers}"`)).toContain('/guild-setup');
+    expect(run(shop, 'npx --no guild check', env).status).toBe(1);
+
+    // npx lends its programs to Guild, and the command of a repository must work without them.
+    const lent = `repos.${Object.keys(repos)[0]}.commands.test "guild --version"`;
+    expect(run(shop, `npx --no guild profile verify ${lent}`).stderr).toContain('could not start');
 
     completeProfile(shop);
-    done(shop, 'npx guild identity ana');
-    const result = JSON.parse(done(shop, 'npx guild check --json', env));
+    done(shop, 'npx --no guild identity ana');
+    const result = JSON.parse(done(shop, 'npx --no guild check --json', env));
     expect(result).toMatchObject({ ready: true, tools: [], missing: [], developer: { id: 'ana' } });
     expect(result.repositories).toEqual(Object.keys(repos).map((id) => ({ id, ready: true })));
 
@@ -127,7 +131,7 @@ ${Object.entries(repos).map(([id, path]) => `  - { id: ${id}, path: ${path}, own
       write(join(path, '.guild/manifest.json'), JSON.stringify(manifest));
       write(join(path, '.guild/method.md'), 'The method of an older version');
     }
-    done(shop, 'npx guild update');
+    done(shop, 'npx --no guild update');
     for (const path of all()) expect(git(path, 'status', '--porcelain')).toBe('');
   });
 

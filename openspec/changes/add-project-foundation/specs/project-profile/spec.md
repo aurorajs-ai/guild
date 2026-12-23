@@ -15,6 +15,10 @@ Guild MUST read it from the coordination repository, whatever repository the com
 - **WHEN** a developer runs `guild check` inside `front`
 - **THEN** Guild uses the profile of the coordination repository
 
+#### Scenario: Code repository with its own profile
+- **WHEN** `guild init` runs in a coordination repository and `back` has its own profile
+- **THEN** it writes nothing and says which file must be removed
+
 ### Requirement: Mandatory data
 The profile SHALL hold these mandatory data: purpose, users, language and business terms of the project;
 team and lead; path, main branch, owner and commands of each repository; architecture and the changes

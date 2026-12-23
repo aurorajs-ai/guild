@@ -1,7 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { clonesOf, nestedRepositories } from '../install/installation.js';
+import { hasGuildFiles } from '../install/owned-files.js';
 import { GUILD_PACKAGE } from '../package.js';
+import type { Profile } from '../profile/parse.js';
 
 /** A tool that Guild needs and that is not as it should be. */
 export interface ToolProblem {
@@ -47,6 +50,8 @@ export function npmToolProblems(guild: string, install: string): ToolProblem[] {
   });
 }
 
+const EXACT = /^\d+\.\d+\.\d+(-[\w.-]+)?$/;
+
 export interface GuildVersions {
   /** Version of the package that is running. */
   installed: string;
@@ -55,6 +60,24 @@ export interface GuildVersions {
   /** Repository that holds the profile. */
   root: string;
   clones: readonly { id: string; path: string }[];
+}
+
+/** Finds the code repositories where nobody can work with Guild from this machine. */
+export function repositoryProblems(main: string, profile: Profile): ToolProblem[] {
+  const clones = clonesOf(main, profile).map(({ id }) => id);
+  return nestedRepositories(profile).flatMap(({ id, path }): ToolProblem[] => {
+    // A repository without a valid path has a missing value or an error of the profile.
+    if (!path) return [];
+    const problem = { tool: 'Guild', status: 'missing', repo: id } as const;
+    const place = join(main, path);
+    if (!clones.includes(id)) {
+      const message = `${id} is not on this machine. Clone it at ${place}`;
+      return [{ ...problem, message }];
+    }
+    if (hasGuildFiles(place) && existsSync(join(place, '.guild', 'link.yaml'))) return [];
+    const message = `Guild is not installed in ${id}`;
+    return [{ ...problem, message, command: `npx --no guild init (in ${main})` }];
+  });
 }
 
 /** Compares the version of Guild that runs with the one of each repository. */
@@ -67,7 +90,8 @@ export function guildProblems({ installed, current, root, clones }: GuildVersion
     problems.push({
       ...different,
       message: `Guild ${installed} is installed and this repository needs ${here.version}`,
-      command: here.declared ? installCommand(current) : 'npx guild update',
+      // No installation makes a range equal to a version, and an update writes the exact one.
+      command: here.declared && EXACT.test(here.version) ? installCommand(current) : 'npx --no guild update',
     });
   }
 
@@ -79,7 +103,7 @@ export function guildProblems({ installed, current, root, clones }: GuildVersion
       ...different,
       repo: id,
       message: `${id} has Guild ${version} and the repository of the profile has ${reference}`,
-      command: `npx guild update (in ${root})`,
+      command: `npx --no guild update (in ${root})`,
     });
   }
   return problems;

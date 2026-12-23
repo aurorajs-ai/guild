@@ -1,8 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { developerOf } from '../check/identity.js';
 import { applyChanges } from '../install/changes.js';
 import { clonesOf } from '../install/installation.js';
+import { readText } from '../install/read-text.js';
 import { findProject } from '../profile/find.js';
 import { missingValues, valueAt, type MissingValue } from '../profile/missing.js';
 import { parseProfile, type Command, type Profile } from '../profile/parse.js';
@@ -105,7 +106,7 @@ export async function verify(
 
 function open(folder: string): { root: string; file: string; text: string; profile: Profile } {
   const { root, profile: file } = findProject(folder);
-  const text = readFileSync(file, 'utf8');
+  const text = readText(file);
   return { root, file, text, profile: parseProfile(text) };
 }
 
@@ -139,7 +140,7 @@ function folderOf(root: string, profile: Profile, id: string): string | undefine
   return clone && existsSync(join(root, clone.path)) ? join(root, clone.path) : undefined;
 }
 
-const INIT = 'npx guild init --answers <file>';
+const INIT = 'npx --no guild init --answers <file>';
 
 /** How each type is written after `guild profile set <key>`. */
 const WORDS: Record<ValueType, string> = {
@@ -159,7 +160,7 @@ function answerTo(key: string): string {
   const type = PROFILE_VALUES.find((value) => value.key === name)?.type ?? 'text';
   if (type === 'people' || type === 'repositories') return INIT;
   // A command is proven before it is recorded.
-  return `npx guild profile ${type === 'command' ? 'verify' : 'set'} ${key} ${WORDS[type]}`;
+  return `npx --no guild profile ${type === 'command' ? 'verify' : 'set'} ${key} ${WORDS[type]}`;
 }
 
 function valueFrom(key: string, type: ValueType, words: readonly string[], none: boolean): unknown {

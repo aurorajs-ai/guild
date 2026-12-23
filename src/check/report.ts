@@ -61,5 +61,5 @@ export function sessionStartMessage(readiness: Readiness): string | undefined {
 function identityLines({ id, known }: Readiness['developer'], team: readonly string[]): string[] {
   if (known) return [`@${id}`];
   const problem = id ? `"${id}" is not in the team` : 'This clone does not say who works in it';
-  return [`${problem}: npx guild identity <${team.join('|')}>`];
+  return [`${problem}: npx --no guild identity <${team.join('|')}>`];
 }

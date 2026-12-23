@@ -1,10 +1,10 @@
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { check } from './check/check.js';
 import { setDeveloper } from './check/identity.js';
 import { reportText, sessionStartMessage } from './check/report.js';
 import { init } from './install/init.js';
+import { readText } from './install/read-text.js';
 import { terminal } from './install/terminal.js';
 import { update } from './install/update.js';
 import { packageVersion } from './package.js';
@@ -78,7 +78,7 @@ export async function run(args: readonly string[], output: Output): Promise<numb
 async function runInit(args: string[], { out }: Output): Promise<void> {
   const { values } = parseArgs({ args, options: { answers: { type: 'string' } } });
   const answers =
-    values.answers === undefined ? undefined : readFileSync(resolve(values.answers), 'utf8');
+    values.answers === undefined ? undefined : readText(resolve(values.answers));
   const interactive = process.stdin.isTTY && process.stdout.isTTY;
 
   const { installed, notCloned, missing } = await init(process.cwd(), {
@@ -118,8 +118,11 @@ function runIdentity(args: string[], { out }: Output): void {
   const { positionals } = parseArgs({ args, options: {}, allowPositionals: true });
   const [id] = positionals;
   if (id === undefined || positionals.length > 1) throw new Error('Usage: guild identity <id>');
-  setDeveloper(process.cwd(), id);
+  const { skipped } = setDeveloper(process.cwd(), id);
   out(`@${id} works in the clones of this project.\n`);
+  for (const clone of skipped) {
+    out(`${clone} has no Guild files, so the identity was not recorded there. Run "guild init" first.\n`);
+  }
 }
 
 const PROFILE_USAGE: Record<string, string> = {

@@ -30,7 +30,7 @@ function sessionStart() {
   try {
     const cwd = sessionFolder();
     const repository = repositoryOf(cwd);
-    // Only this folder counts: `npx guild` does not use the packages of a parent repository.
+    // Only this folder counts: `npx --no guild` does not use the packages of a parent repository.
     const guild = join(repository, 'node_modules', '@aurorajs.dev', 'guild');
     if (!existsSync(join(guild, 'package.json'))) {
       const lockfile = Object.keys(LOCKFILES).find((file) => existsSync(join(repository, file)));

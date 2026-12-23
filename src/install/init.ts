@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { findProject, repositoryOf } from '../profile/find.js';
 import { missingValues, valueAt, type MissingValue } from '../profile/missing.js';
@@ -8,6 +8,7 @@ import { addPerson, addRepository, setValue } from '../profile/write.js';
 import { applyChanges } from './changes.js';
 import { installation, pathInside } from './installation.js';
 import { askStructure, type Prompter } from './questions.js';
+import { readText } from './read-text.js';
 
 export type { Prompter };
 
@@ -28,7 +29,7 @@ export interface InitReport {
 export async function init(folder: string, { answers, prompter }: InitOptions): Promise<InitReport> {
   const root = repositoryOf(folder).current;
   const path = join(root, '.guild', 'profile.yaml');
-  const recorded = existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+  const recorded = existsSync(path) ? readText(path) : undefined;
   if (recorded === undefined && existsSync(join(root, '.guild', 'link.yaml'))) {
     throw new Error(`This repository belongs to a project. Run "guild init" in ${findProject(root).root}`);
   }
@@ -88,9 +89,12 @@ function checkStructure(profile: Profile): void {
       `Missing answers:\n${absent.map(({ key, meaning }) => `  ${key}: ${meaning}`).join('\n')}`,
     );
   }
+  const places = new Map<string, string>();
   for (const { id, path } of profile.repos ?? []) {
-    if (!pathInside(path ?? '')) {
-      throw new Error(`The path of ${id} must be inside the project: ${path}`);
-    }
+    const place = pathInside(path ?? '');
+    if (!place) throw new Error(`The path of ${id} must be inside the project: ${path}`);
+    const other = places.get(place);
+    if (other) throw new Error(`${other} and ${id} have the same path: ${path}`);
+    places.set(place, id);
   }
 }
