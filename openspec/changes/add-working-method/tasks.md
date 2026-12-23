@@ -27,8 +27,8 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 5. Pull request
 
-- [ ] 5.1 Write the `guild-pull-request` skill with the record; verify in real sessions a minor change, whose pull request always says the size and its reason, a medium one, a skipped review, a failing suite and a project with its own template
-- [ ] 5.2 Verify the case without `gh`: the branch is pushed and the person receives the text
+- [x] 5.1 Write the `guild-pull-request` skill with the record; verify in real sessions a minor change, whose pull request always says the size and its reason, a medium one, a skipped review, a failing suite and a project with its own template
+- [x] 5.2 Verify the case without `gh`: the branch is pushed and the person receives the text
 
 ## 6. Merge and cleanup
 

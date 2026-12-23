@@ -1,0 +1,75 @@
+---
+name: guild-pull-request
+description: Verify a finished change for the last time, write its description with the record of Guild, and open its pull request. Use at the end of every change of any size, and to update an open pull request after a correction.
+---
+
+# Pull request
+
+The person who merges sees only the pull request. It must say what changes and how the change was made, also what
+was skipped.
+
+## 1. Verify
+
+Run now the whole suite with the test command of the profile, and the format command. Read the result: an earlier
+one does not count. Commit, and check that nothing of the change is left out of the commit.
+
+If a test fails because of the change, correct it. If it fails for another reason, check it on the main branch and
+do not touch it: the record names it and you tell the person.
+
+## 2. Write the description
+
+Write it in `project.language`, to a file in the temporary folder. Leave that file there and do not mention it.
+
+1. If the repository has a template, fill it in and keep its headings. Look for `pull_request_template.md`, in any
+   case, in the root, `.github` and `docs`, and for the folder `.github/PULL_REQUEST_TEMPLATE`.
+2. Without a template, say in a few lines what changes for the people who use the product, and why.
+3. Name what a person must check or know before the merge, when there is something.
+4. End with the record.
+
+## 3. The record
+
+Always these five lines, in this order. Their names stay in English, because a program can look for them. What
+follows each name is in `project.language`.
+
+```markdown
+## Guild
+
+- **Size:** medium. Several files, no new architecture.
+- **Specification:** none. @ana chose to go without it.
+- **Tests:** 6 new, each one failed first. The whole suite passes.
+- **Review:** 1 reviewer. 2 findings corrected, 1 discarded: the empty cart already returns 0.
+- **Security:** the change does not touch the surface.
+```
+
+- **Size**: the size and its reason.
+- **Specification**: the folder where it is archived; or that a minor change has none; or that there is none and who
+  decided it.
+- **Tests**: how many are new and failed first, and the result of the whole suite with the name of each test that
+  fails. Without new tests, the reason.
+- **Review**: how many reviewers, and the findings corrected and discarded with their reason; or that a minor change
+  has none; or that there was none and who decided it.
+- **Security**: the review that ran and its result; or that the change does not touch the surface; or what the person
+  decided when the profile has no surface.
+
+Write only what happened in this change. If a step was skipped, failed or could not be checked, say so. Name a person
+as `@id`, with the `developer` that arrived with the session. If there is none, write "the person in the session" in
+`project.language`, and do not deduce a name from Git or from the team.
+
+## 4. Open it
+
+1. Push the branch.
+2. If `gh` works in this repository, run `gh pr create` with `--base <main branch>`, `--head <branch>`, `--title` and
+   `--body-file`. The title follows the style of the last commits.
+3. If `gh` is absent or is refused, do not look for another way to open it. Give the person the title and the complete
+   description, ready to copy, and the branch where it goes.
+
+With several repositories, open one in each. Each record speaks of its own repository, except the size, which is of
+the whole request. Each description says which others belong to the same request, and the order of the merges when
+it matters.
+
+Do not merge. End with the address of the pull request and what the person must know.
+
+## A correction later
+
+If the person asks for a correction of the same request, continue in the branch, repeat the steps that it affects,
+push, and update the description with `gh pr edit --body-file`, so that the record is true again.
