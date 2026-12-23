@@ -35,5 +35,6 @@ Read `docs/vision.md` first: it holds the decisions and their reasons. Work in p
 
 - `npm ci`: install dependencies.
 - `npm test`: build and run the tests.
+- `npm run test:packed`: follow the complete path from the packed file; it needs `claude` and the network.
 - `npm run typecheck`: check types, tests included.
 - `openspec validate <change> --strict`: validate a change.

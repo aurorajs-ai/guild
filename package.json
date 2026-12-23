@@ -17,7 +17,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && vitest run"
+    "test": "npm run build && vitest run --exclude \"test/packed/**\"",
+    "test:packed": "npm run build && vitest run test/packed --testTimeout=240000 --hookTimeout=60000"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

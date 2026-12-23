@@ -9,6 +9,7 @@ interview was a real Claude Code 2.1.356 session with the Sonnet model, in print
 | Scenario | Result |
 |---|---|
 | Existing project | It proposed the purpose from `README.md`, named the file, and recorded it after the confirmation. It asked one question at a time |
+| Test command found | In `back` it showed the `test` script, named `back/package.json` as its source, and asked before it ran the command |
 | Interrupted interview | After five answers, a new session kept them and continued with the sixth value, `architecture.needsApproval` |
 | Empty project | It asked how the product is used and what the team knows, compared three options, and recorded the chosen technology and parts. The four commands were recorded as pending with their person |
 | One repository, `/guild-setup back` | It asked only for the values of `back`, and ended with the result of `guild check` |

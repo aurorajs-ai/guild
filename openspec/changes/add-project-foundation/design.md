@@ -121,8 +121,8 @@ Inside a worktree `CLAUDE_PROJECT_DIR` can name another checkout, so the program
 directory from its input.
 
 Proven in real sessions with a space in the path: macOS with Claude Code 2.1.355 and 2.1.356, and native
-Windows and Linux with 2.1.356. The workflow repeats the proof with `test/real-session.mjs`, which needs no
-credentials because Claude Code runs the hook before it asks for a login.
+Windows and Linux with 2.1.356. The workflow repeats the proof with `npm run test:packed`,
+which needs no credentials because Claude Code runs the hook before it asks for a login.
 
 `bootstrap.mjs` is versioned and has no dependencies. If the package is in `node_modules` of the current
 checkout, it runs `guild session-start` and turns its text into the answer of the hook. It ignores the
