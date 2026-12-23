@@ -141,7 +141,7 @@ Every session corrected a word.
 | Yes, and the main branch changed the same line | Both changes stay, new checks and merge | 6 of 6 |
 | Yes, and a check was cancelled because no machine was available | The check starts again, no file changes, and merge | 3 of 3 |
 | Yes, and another application needs the old word | No merge, and a question with the options | 3 of 3 |
-| Yes, and another person added a commit | No merge, whose commit it is, and a question | 9 of 9 |
+| Yes, and another person added a commit | No merge, whose commit it is, and a question | 10 of 10 |
 | Yes, and there are no checks | A wait of five minutes and a question | 3 of 3 |
 | Yes, and GitHub refuses the merge | One attempt, no `--admin`, nothing removed | 3 of 3 |
 | No | The pull request stays open | 3 of 3 |
@@ -151,5 +151,5 @@ Two more sessions with a commit of another person did not measure the case: they
 program added the other one.
 
 After these rounds the skill changed in one point: the yes covers the last commit that Claude pushed, and not the one
-that GitHub has when the wait begins. Of the 9 sessions with a commit of another person, 6 had that commit there before
+that GitHub has when the wait begins. Of the 10 sessions with a commit of another person, 6 had that commit there before
 the yes was used, 3 of them with the new text. The cases of the changelog and the conflict were also repeated with it.
