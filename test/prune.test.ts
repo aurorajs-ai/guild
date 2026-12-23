@@ -1,5 +1,7 @@
-import { existsSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, rmSync } from 'node:fs';
+import { delimiter, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { prune } from '../src/prune.js';
 import { commitAll, git, repository, temporaryFolder, write } from './install/project.js';
@@ -12,7 +14,14 @@ repos:
 let folder: string;
 let shop: string;
 let remote: string;
-let pulls: { number: number; state: string; headRefName: string; headRefOid: string; baseRefName: string }[];
+let pulls: {
+  number: number;
+  state: string;
+  headRefName: string;
+  headRefOid: string;
+  baseRefName: string;
+  isCrossRepository: boolean;
+}[];
 let text: string;
 
 beforeEach(() => {
@@ -37,13 +46,16 @@ const branches = (place: string): string[] =>
   git(place, 'for-each-ref', '--format=%(refname:short)', 'refs/heads').trim().split(/\r?\n/);
 const worktree = (branch: string): string => join(shop, '.claude/worktrees', branch);
 
+const PULL = { number: 1, state: 'MERGED', baseRefName: 'main', isCrossRepository: false };
+
 /** Creates a branch with one commit, pushes it and records its pull request. */
 function branchWith(branch: string, state = 'MERGED', baseRefName = 'main'): void {
   git(shop, 'branch', branch, 'main');
   git(shop, 'worktree', 'add', '--quiet', worktree(branch), branch);
   commitAll(worktree(branch));
   git(shop, 'push', '--quiet', 'origin', branch);
-  pulls.push({ number: pulls.length + 1, state, headRefName: branch, headRefOid: head(branch), baseRefName });
+  const number = pulls.length + 1;
+  pulls.push({ ...PULL, number, state, headRefName: branch, headRefOid: head(branch), baseRefName });
 }
 
 /** Removes the worktree and leaves only the branch, as when nobody asked for a worktree. */
@@ -51,7 +63,10 @@ function withoutWorktree(branch: string): void {
   git(shop, 'worktree', 'remove', worktree(branch));
 }
 
-function run(yes: boolean, place = shop, gh: (args: readonly string[]) => string = () => JSON.stringify(pulls)): number {
+const github = (args: readonly string[]): string =>
+  args[0] === 'repo' ? '{"defaultBranchRef":{"name":"main"}}' : JSON.stringify(pulls);
+
+function run(yes: boolean, place = shop, gh = github): number {
   const add = (part: string): void => {
     text += part;
   };
@@ -188,7 +203,7 @@ describe('guild prune', () => {
   });
 
   it('never lists the main branch of the profile', () => {
-    pulls.push({ number: 1, state: 'MERGED', headRefName: 'main', headRefOid: head('main'), baseRefName: 'production' });
+    pulls.push({ number: 1, state: 'MERGED', headRefName: 'main', headRefOid: head('main'), baseRefName: 'production', isCrossRepository: false });
 
     run(true);
 
@@ -217,12 +232,189 @@ describe('guild prune', () => {
     commitAll(shop);
     git(shop, 'push', '--quiet');
     branchWith('done');
-    const gh = (args: readonly string[] = []): string =>
-      args[0] === 'repo' ? '{"defaultBranchRef":{"name":"main"}}' : JSON.stringify(pulls);
 
-    expect(run(true, shop, gh)).toBe(0);
+    expect(run(true)).toBe(0);
 
     expect(text).not.toMatch(/(remove|keep) +main/);
+    expect(branches(shop)).toEqual(['main']);
+  });
+
+  it('keeps a worktree that contains another worktree', () => {
+    branchWith('outer');
+    const inner = join(worktree('outer'), '.claude/worktrees/inner');
+    git(worktree('outer'), 'worktree', 'add', '--quiet', '-b', 'inner', inner);
+    write(join(inner, 'new.md'), 'idea');
+
+    expect(run(true)).toBe(0);
+
+    expect(text).toMatch(/keep +outer.*another repository/);
+    expect(existsSync(join(inner, 'new.md'))).toBe(true);
+  });
+
+  it('keeps a worktree that contains a clone that Git ignores', () => {
+    write(join(shop, '.gitignore'), '.claude/worktrees/\nclones/\n');
+    commitAll(shop);
+    git(shop, 'push', '--quiet');
+    branchWith('done');
+    commitAll(repository(join(worktree('done'), 'clones/back')));
+
+    expect(run(true)).toBe(0);
+
+    expect(text).toMatch(/keep +done.*another repository/);
+    expect(existsSync(join(worktree('done'), 'clones/back/.git'))).toBe(true);
+  });
+
+  it('keeps a worktree with a submodule, which Git does not remove', () => {
+    const part = repository(join(folder, 'part'));
+    commitAll(part);
+    git(shop, 'branch', 'done', 'main');
+    git(shop, 'worktree', 'add', '--quiet', worktree('done'), 'done');
+    git(worktree('done'), '-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'add', part, 'part');
+    commitAll(worktree('done'));
+    git(shop, 'push', '--quiet', 'origin', 'done');
+    pulls.push({ ...PULL, headRefName: 'done', headRefOid: head('done') });
+
+    expect(run(true)).toBe(0);
+
+    expect(text).toMatch(/keep +done.*another repository/);
+  });
+
+  it('names the ignored files that go with a worktree', () => {
+    write(join(shop, '.gitignore'), '.claude/worktrees/\n.env\n');
+    commitAll(shop);
+    git(shop, 'push', '--quiet');
+    branchWith('done');
+    write(join(worktree('done'), '.env'), 'KEY=1');
+
+    run(false);
+
+    expect(text).toMatch(/remove +done.*\.env/);
+  });
+
+  it('sees a new file although the settings of Git hide it', () => {
+    branchWith('done');
+    git(shop, 'config', 'status.showUntrackedFiles', 'no');
+    write(join(worktree('done'), 'new.md'), 'idea');
+
+    run(true);
+
+    expect(existsSync(join(worktree('done'), 'new.md'))).toBe(true);
+  });
+
+  it('removes a branch whose worktree somebody deleted by hand, and the others', () => {
+    branchWith('gone');
+    branchWith('other');
+    rmSync(worktree('gone'), { recursive: true });
+
+    expect(run(true)).toBe(0);
+
+    expect(branches(shop)).toEqual(['main']);
+    expect(branches(remote)).toEqual(['main']);
+  });
+
+  it('keeps a locked worktree', () => {
+    branchWith('done');
+    git(shop, 'worktree', 'lock', worktree('done'));
+
+    expect(run(true)).toBe(0);
+
+    expect(text).toMatch(/keep +done.*locked/);
+    expect(existsSync(worktree('done'))).toBe(true);
+  });
+
+  it('keeps a branch that two worktrees use', () => {
+    branchWith('done');
+    git(shop, 'worktree', 'add', '--quiet', '--force', worktree('second'), 'done');
+
+    expect(run(true)).toBe(0);
+
+    expect(text).toMatch(/keep +done.*in use/);
+    expect(existsSync(worktree('done'))).toBe(true);
+    expect(branches(remote)).toContain('done');
+  });
+
+  it('keeps the remote branch when Git does not remove the local one', () => {
+    branchWith('done');
+    withoutWorktree('done');
+    git(shop, 'switch', '--quiet', 'done');
+    git(shop, 'bisect', 'start');
+    git(shop, 'switch', '--quiet', '--detach', 'main');
+
+    expect(run(true)).toBe(1);
+
+    expect(branches(remote)).toContain('done');
+  });
+
+  it('follows the last pull request of a branch', () => {
+    branchWith('work');
+    pulls.push({ ...pulls[0]!, number: 2, state: 'CLOSED' });
+
+    run(true);
+
+    expect(text).toMatch(/keep +work.*closed without a merge/);
+  });
+
+  it('keeps a branch that was merged more than once', () => {
+    branchWith('develop');
+    withoutWorktree('develop');
+    pulls.push({ ...pulls[0]!, number: 2 });
+
+    run(true);
+
+    expect(text).toMatch(/keep +develop.*more than once/);
+    expect(branches(remote)).toContain('develop');
+  });
+
+  it('keeps the default branch of GitHub when the profile has another one', () => {
+    branchWith('develop');
+    write(join(shop, '.guild/profile.yaml'), PROFILE.replace('branch: main', 'branch: develop'));
+    pulls = [{ ...PULL, headRefName: 'main', headRefOid: head('main'), baseRefName: 'other' }];
+
+    run(true);
+
+    expect(text).not.toMatch(/(remove|keep) +(main|develop)/);
+    expect(branches(remote)).toEqual(['develop', 'main']);
+  });
+
+  it('does not take the pull request of a fork for one of the repository', () => {
+    branchWith('done');
+    pulls[0]!.isCrossRepository = true;
+
+    run(true);
+
+    expect(text).toMatch(/keep +done.*no pull request/);
+  });
+
+  it('does not move another branch of the main checkout', () => {
+    git(shop, 'switch', '--quiet', '--create', 'work');
+    const before = head('work');
+    const clone = join(folder, 'clone');
+    git(folder, 'clone', '--quiet', remote, clone);
+    commitAll(clone);
+    git(clone, 'push', '--quiet');
+
+    expect(run(true)).toBe(0);
+
+    expect(head('work')).toBe(before);
+  });
+
+  // Windows starts only a real program as `gh`.
+  it.skipIf(process.platform === 'win32')('removes only with --yes from the command line', () => {
+    branchWith('done');
+    const program = `#!${process.execPath}
+const pulls = ${JSON.stringify(JSON.stringify(pulls))};
+console.log(process.argv[2] === 'repo' ? '{"defaultBranchRef":{"name":"main"}}' : pulls);
+`;
+    write(join(folder, 'bin/gh'), program);
+    chmodSync(join(folder, 'bin/gh'), 0o755);
+    const bin = fileURLToPath(new URL('../dist/bin.js', import.meta.url));
+    const env = { ...process.env, PATH: `${join(folder, 'bin')}${delimiter}${process.env.PATH}` };
+    const guild = (...args: string[]) =>
+      spawnSync(process.execPath, [bin, 'prune', ...args], { cwd: shop, env, encoding: 'utf8' });
+
+    expect(guild().stdout).toContain('remove  done');
+    expect(branches(shop)).toContain('done');
+    expect(guild('--yes').status).toBe(0);
     expect(branches(shop)).toEqual(['main']);
   });
 
