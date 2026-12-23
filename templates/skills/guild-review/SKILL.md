@@ -55,8 +55,8 @@ A thing that was asked and is absent is an important finding.
 
 ## 4. Review the corrections
 
-After you correct code, and not only its tests, launch one new reviewer with the same text. Its difference goes from the last commit that
-was reviewed to the new one, and one more line gives the findings that you corrected.
+After you correct code, and not only its tests, launch one new reviewer with the same text. Its difference goes
+from the last commit that was reviewed to the new one, and one more line gives the findings that you corrected.
 
 If this second round also has important findings that are true, stop and ask the person: explain what is left,
 and whether you recommend another round, going on, or another approach.
