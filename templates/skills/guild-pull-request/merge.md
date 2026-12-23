@@ -5,7 +5,8 @@ theirs.
 
 ## 1. Watch
 
-Keep the commit that the yes covers: `gh pr view <number> --json headRefOid`. Then run
+The yes covers the last commit that you pushed before you asked. Take it from your branch, with `git rev-parse HEAD`,
+and not from GitHub, where another person can have added one before the answer. Then run
 `gh pr checks <number> --watch` in the background, and tell the person that you are waiting.
 
 When it ends, decide on what these commands say, and not on how the watch ended, because a lost connection also ends
