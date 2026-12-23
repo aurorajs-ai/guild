@@ -13,19 +13,20 @@ const LOCKFILES = {
 };
 
 if (process.argv[2] === 'session-start') {
-  const message = sessionStart();
-  if (message) {
-    // The developer sees the first text and Claude receives the second.
-    console.log(
-      JSON.stringify({
-        systemMessage: message,
-        hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: message },
-      }),
-    );
-  }
+  const { message, context } = sessionStart();
+  // The developer sees the message, and Claude receives both texts.
+  console.log(
+    JSON.stringify({
+      systemMessage: message,
+      hookSpecificOutput: {
+        hookEventName: 'SessionStart',
+        additionalContext: [message, context].filter(Boolean).join('\n\n'),
+      },
+    }),
+  );
 }
 
-/** Returns the message of Guild. A problem is also a message, because the session must stay usable. */
+/** Returns the texts of Guild. A problem is also a message, because the session must stay usable. */
 function sessionStart() {
   try {
     const cwd = sessionFolder();
@@ -35,7 +36,9 @@ function sessionStart() {
     if (!existsSync(join(guild, 'package.json'))) {
       const lockfile = Object.keys(LOCKFILES).find((file) => existsSync(join(repository, file)));
       const command = lockfile ? LOCKFILES[lockfile] : 'npm install';
-      return `Guild is not installed in this repository and will not work. Install its packages: ${command}`;
+      return {
+        message: `Guild is not installed in this repository and will not work. Install its packages: ${command}`,
+      };
     }
 
     const { bin } = JSON.parse(readFileSync(join(guild, 'package.json'), 'utf8'));
@@ -47,9 +50,9 @@ function sessionStart() {
     });
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(result.stderr.trim());
-    return result.stdout.trim();
+    return JSON.parse(result.stdout);
   } catch (error) {
-    return `Guild could not check this project: ${error.message}`;
+    return { message: `Guild could not check this project: ${error.message}` };
   }
 }
 

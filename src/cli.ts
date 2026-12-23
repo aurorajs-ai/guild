@@ -7,7 +7,9 @@ import { init } from './install/init.js';
 import { readText } from './install/read-text.js';
 import { terminal } from './install/terminal.js';
 import { update } from './install/update.js';
+import { runOpenSpec } from './openspec.js';
 import { packageVersion } from './package.js';
+import { sessionContext } from './session-context.js';
 import { answer, next, postpone, skip, verify } from './setup/interview.js';
 
 const USAGE = `Usage: guild <command> [options]
@@ -26,6 +28,7 @@ Commands:
     pending <key> <person>        Record who must answer
     skip <key> <reason>           Record that a repository has no such command
     verify <key> [<command>]      Run a command in its repository and record it if it starts
+  openspec <arguments>  Run the OpenSpec version that Guild fixes
 
 Options:
   --version  Print the Guild version
@@ -38,7 +41,7 @@ export interface Output {
 }
 
 /** A command returns its exit code, or nothing when it is zero. */
-type Command = (args: string[], output: Output) => void | Promise<void | number>;
+type Command = (args: string[], output: Output) => void | number | Promise<void | number>;
 
 const COMMANDS: Record<string, Command> = {
   init: runInit,
@@ -46,6 +49,7 @@ const COMMANDS: Record<string, Command> = {
   check: runCheck,
   identity: runIdentity,
   profile: runProfile,
+  openspec: (args) => runOpenSpec(args, process.cwd()),
   // Used by `.guild/bootstrap.mjs`, so the help does not name it.
   'session-start': runSessionStart,
 };
@@ -171,6 +175,8 @@ async function runProfile([action = '', ...args]: string[], output: Output): Pro
 
 async function runSessionStart(args: string[], { out }: Output): Promise<void> {
   parseArgs({ args, options: {} });
-  const message = sessionStartMessage(await check(process.cwd()));
-  if (message) out(`${message}\n`);
+  const readiness = await check(process.cwd());
+  const message = sessionStartMessage(readiness);
+  const context = sessionContext(process.cwd(), readiness.developer, message);
+  out(`${JSON.stringify({ message, context })}\n`);
 }

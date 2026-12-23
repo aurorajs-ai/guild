@@ -90,7 +90,9 @@ read YAML. A missing tool does not remove it. The coordination repository is not
 its main branch is the default one of the remote and it has no commands; the profile does not change.
 
 No value is shortened, because half an approval rule is worse than none. A test limits only the own text of
-Guild. Task 1.2 measures what Claude Code does with a long context before the format is fixed.
+Guild. Claude Code replaces a text of more than 10,000 characters with a preview and does not ask Claude to read
+the rest, so above that length Guild gives no value and names the file. The values keep the keys of the profile
+and are written in YAML.
 
 An agent that Claude launches does not receive this context, so `guild-review` puts the values in its request.
 
@@ -104,7 +106,7 @@ The command starts the `bin` file of the fixed package with the current Node, as
 so it does not depend on how the package manager places the programs. Before it runs, it creates
 `openspec/changes` in the current repository when it is absent and the arguments are `new change`. It turns off
 the usage statistics of OpenSpec unless the developer has set the variable, because the project did not choose
-to send them.
+to send them. It also turns off the search for a newer version, because Guild fixes it.
 
 A project that already uses the OpenSpec skills keeps them. Guild does not remove files that it does not own.
 

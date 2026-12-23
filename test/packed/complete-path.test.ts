@@ -119,6 +119,8 @@ ${Object.entries(repos).map(([id, path]) => `  - { id: ${id}, path: ${path}, own
 
     completeProfile(shop);
     done(shop, 'npx --no guild identity ana');
+    done(shop, 'npx --no guild openspec new change add-cart-total');
+    expect(done(shop, 'npx --no guild openspec list')).toContain('add-cart-total');
     const result = JSON.parse(done(shop, 'npx --no guild check --json', env));
     expect(result).toMatchObject({ ready: true, tools: [], missing: [], developer: { id: 'ana' } });
     expect(result.repositories).toEqual(Object.keys(repos).map((id) => ({ id, ready: true })));

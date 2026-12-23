@@ -5,10 +5,10 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 1. Data for the method
 
-- [ ] 1.1 Make `guild session-start` return the message and the context separately and `bootstrap.mjs` place each one; verify with tests that the developer sees no message when nothing is missing and that an invalid profile leaves the session usable
-- [ ] 1.2 Build the context from the profile; verify with tests in a single repository, a coordination repository, a code repository, a worktree with and without packages, without Superpowers, with missing values and without identity, and measure in a real session what happens with a context of more than 10,000 characters
+- [x] 1.1 Make `guild session-start` return the message and the context separately and `bootstrap.mjs` place each one; verify with tests that the developer sees no message when nothing is missing and that an invalid profile leaves the session usable
+- [x] 1.2 Build the context from the profile; verify with tests in a single repository, a coordination repository, a code repository, a worktree with and without packages, without Superpowers, with missing values and without identity, and measure in a real session what happens with a context of more than 10,000 characters
 - [ ] 1.3 Add `guild openspec`; verify on the three systems the fixed version, the exit code, arguments with spaces and quotes, and a whole change from `new change` to `archive` in a repository cloned inside another one
-- [ ] 1.4 Document both in `README.md`; verify that each documented command runs as written
+- [x] 1.4 Document both in `README.md`; verify that each documented command runs as written
 
 ## 2. Triage and tests
 
