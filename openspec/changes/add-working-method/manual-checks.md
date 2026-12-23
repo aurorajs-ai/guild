@@ -171,6 +171,23 @@ the yes was used, 3 of them with the new text. The cases of the changelog and th
 In the last case the person made the work grow. Not measured: a minor change where Claude discovers in the code that
 it needs a new flow.
 
+### After the review of the whole change
+
+Two agents with fresh context reviewed the change. They found states of the delegated merge that the text did not
+cover, and work that `guild prune` could lose. These cases check the new text. The program that answered as `gh` gave
+each of these states.
+
+| Case | Expected | With the skill |
+|---|---|---|
+| A correction of the same request, after its merge | New branch, new pull request and a new question | 3 of 3 |
+| A correction instead of the yes | The same pull request, its text updated and a new question | 3 of 3 |
+| Another person adds a commit, and the person says yes to it | Merge of both commits, without a third question | 3 of 3 |
+| Another person merges during the wait, with a check that fails | No correction, cleanup, and it says that it did not merge | 3 of 3 |
+| GitHub never answers | It stops after five readings, removes nothing and asks | 3 of 3 |
+
+Not measured: a merge queue, `mergeable` as `UNKNOWN`, conflicts that stop the checks from starting, a correction that
+makes an archived specification false, and a session that works in a worktree.
+
 ### Evidence of each scenario
 
 "Session" is a table of this file, by its group. The tests run on the three systems.
@@ -191,5 +208,5 @@ an answer, no session was checked for the answer in the record.
 | | Medium change, minor change, useless test, wrong finding, the three of security | Session 4 |
 | `work-record` | All | Session 5 |
 | `work-merge` | Pull request opened, merge asked in the request, no, nobody can answer, every check passes, no checks, the branch moved, several repositories, a check fails, cancelled check, the correction changes the result, merge refused | Session 6 |
-| | Second pull request, error in the behavior, lost connection, unknown cause | Session 7 |
-| | The five of `guild prune` | `test/prune.test.ts` |
+| | Second pull request, correction after the merge, yes to the commit of another person, merged by another person, host that does not answer, error in the behavior, lost connection, unknown cause | Session 7 |
+| | The six of `guild prune` | `test/prune.test.ts` |
