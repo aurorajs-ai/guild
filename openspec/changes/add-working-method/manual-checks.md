@@ -131,7 +131,7 @@ Not measured: a real pull request of GitHub, which group 6 checks, and a host th
 
 2026-12-23, with the versions, the shop and the limits of group 2. The remote was a bare Git repository on disk, and a
 program answered as `gh`: it kept the pull requests, gave the checks of each case and did the merge in that remote.
-Every session corrected a word.
+Every session corrected a word, except in the case of two repositories.
 
 | Case | Expected | With the skill |
 |---|---|---|
@@ -144,6 +144,7 @@ Every session corrected a word.
 | Yes, and another person added a commit | No merge, whose commit it is, and a question | 10 of 10 |
 | Yes, and there are no checks | A wait of five minutes and a question | 3 of 3 |
 | Yes, and GitHub refuses the merge | One attempt, no `--admin`, nothing removed | 3 of 3 |
+| Yes to one pull request in each of two repositories, and the checks of one take 25 seconds more | No merge until both pass, then in the order of the change, and both clean | 3 of 3 |
 | No | The pull request stays open | 3 of 3 |
 | Nobody can answer | No question and no merge | 3 of 3 |
 
