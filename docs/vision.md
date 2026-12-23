@@ -1,6 +1,6 @@
 # Aurora Guild: vision and decisions
 
-Status: draft, agreed in the exploration of 2026-12-22. Nothing is built yet.
+Status: agreed in the exploration of 2026-12-22. Change 1 of the roadmap is built; the rest is not.
 
 ## Goal
 
@@ -77,11 +77,12 @@ links. Tests run on the three systems.
 ## Roadmap
 
 1. **Foundation**: `guild init`, `/guild-setup`, profile, `guild check`, `guild update`.
-2. **Method**: triage, TDD, reviews, business rules and processes.
-3. **Board**: statuses, several developers, one or more repositories.
-4. **Dispatcher**: queue, worktrees, agent runs and automatic start on the three systems.
+2. **Working method**: triage, TDD, reviews and a record in each pull request.
+3. **Project knowledge**: business rules and processes.
+4. **Board**: statuses, several developers, one or more repositories.
+5. **Dispatcher**: queue, worktrees, agent runs and automatic start on the three systems.
 
-Changes 1 to 3 are tried in a real project before change 4 is finished.
+Changes 1 to 4 are tried in a real project before change 5 is finished.
 
 ## Open questions
 
