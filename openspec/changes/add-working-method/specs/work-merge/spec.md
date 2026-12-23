@@ -15,6 +15,10 @@ failed check or a conflict. Without a yes, Claude MUST NOT merge.
 - **WHEN** Claude opens a pull request in a session with a person
 - **THEN** it asks whether it should merge it and clean up
 
+#### Scenario: Merge asked in the request
+- **WHEN** the person asks for a change and for its merge in the same request
+- **THEN** that is the yes, and Claude does not ask again
+
 #### Scenario: Second pull request
 - **WHEN** the person said yes to one pull request and Claude opens another one for a different request
 - **THEN** it asks again
@@ -101,9 +105,18 @@ it with `--yes` without another question.
 - **WHEN** the command runs with `--yes` and a branch has the same commit as its merged pull request
 - **THEN** it removes the branch, its worktree and its remote branch
 
+### Requirement: Work that stays
+`guild prune` MUST NOT remove work that is not in the merged pull request. It SHALL keep every branch that can
+still be needed: the main branch, the default one of the host, one that receives pull requests and one that was
+merged more than once.
+
 #### Scenario: Work that is not in the pull request
-- **WHEN** a merged branch has later commits, or its worktree has uncommitted changes
+- **WHEN** a merged branch has later commits, or its worktree has uncommitted changes or contains another repository
 - **THEN** the branch and its worktree stay
+
+#### Scenario: Ignored files
+- **WHEN** the worktree of a merged branch has files that Git ignores
+- **THEN** the list names them, and they are removed with the worktree
 
 #### Scenario: Branch in use
 - **WHEN** a merged branch is checked out in the main checkout, or the command runs from its worktree

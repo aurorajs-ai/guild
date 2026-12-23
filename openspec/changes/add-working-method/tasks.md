@@ -33,7 +33,7 @@ Each group is one pull request. A task that depends on the model is checked with
 ## 6. Merge and cleanup
 
 - [ ] 6.1 Add `guild prune` from the script of Catalyst; verify with tests on the three systems, with real Git repositories, a merged branch, one with later commits, an open pull request, uncommitted changes, a branch in use, a remote branch that moved, and GitHub out of reach
-- [ ] 6.2 Add the offer to `guild-pull-request` and its line to `method.md`; verify in real sessions, with a `gh` that answers as each case needs: yes with every check passing, yes with a failure that Claude corrects, yes with a failure that needs a decision, yes with a conflict, yes with a branch that another person moved, no checks, a refused merge, no, and a session where nobody can answer
+- [x] 6.2 Add the offer to `guild-pull-request` and its line to `method.md`; verify in real sessions, with a `gh` that answers as each case needs: yes with every check passing, yes with a failure that Claude corrects, yes with a failure that needs a decision, yes with a conflict, yes with a branch that another person moved, no checks, a refused merge, no, and a session where nobody can answer
 - [ ] 6.3 Verify the whole path once with a real pull request on GitHub
 
 ## 7. Integration

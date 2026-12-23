@@ -1,6 +1,7 @@
 ---
 name: guild-pull-request
-description: Verify a finished change for the last time, write its description with the record of Guild, and open its pull request. Use at the end of every change of any size, and to update an open pull request after a correction.
+description: Verify a finished change for the last time, write its description with the record of Guild, open its pull request, and merge it if the person says yes. Use at the end of every change of any size, to update an open pull request after a correction, and when the person asks to merge it.
+allowed-tools: Bash(npx --no guild prune:*)
 ---
 
 # Pull request
@@ -67,7 +68,19 @@ With several repositories, open one in each. Each record speaks of its own repos
 the whole request. Each description says which others belong to the same request, and the order of the merges when
 it matters.
 
-Do not merge. End with the address of the pull request and what the person must know.
+## 5. Offer the merge
+
+End with the address of the pull request, what the person must know, and one question: whether you should merge it when
+every check passes, correct what fails, and remove the branches that are already merged. With several repositories, one question names all the
+pull requests.
+
+- The yes covers these pull requests, at their current commits and with your later corrections. For another pull
+  request, or if another person adds a commit, ask again.
+- If the person already asked for the merge in this request, that is the yes. "Do what you recommend" is not.
+- Without a yes, do not merge. Do not ask when nobody can answer, or when you could not open the pull request with
+  `gh`.
+
+With a yes, read `merge.md`, beside this file, and follow it.
 
 ## A correction later
 

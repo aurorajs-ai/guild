@@ -130,6 +130,22 @@ code, and archives it in the same pull request.
 The specifications stay in the repository where the command runs, also when it is cloned inside another one.
 Guild turns off the usage statistics of OpenSpec; to send them, set `OPENSPEC_TELEMETRY=1`.
 
+## Merge and cleanup
+
+When Claude opens a pull request, it asks whether it should merge it. With a yes, it waits for the checks, corrects
+what fails and merges only when all of them pass. It needs [GitHub CLI](https://cli.github.com). With a no, you merge.
+
+To remove the branches and worktrees whose pull request was merged:
+
+```sh
+npx --no guild prune        # Only prints the list
+npx --no guild prune --yes  # Removes them, also in GitHub, and updates the main branch
+```
+
+A branch stays when it has other commits, changes that are not in a commit, another repository in its worktree, no
+merged pull request, or when it is in use. A branch that receives pull requests or was merged more than once, such as
+`develop`, also stays. Files that Git ignores, such as `.env`, are removed with their worktree, and the list names them.
+
 ## Update
 
 Install the new version in the repository that holds the profile, and run:

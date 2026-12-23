@@ -46,8 +46,8 @@ has no answer, say who must give it, and ask before you change the architecture.
 ## 4. Work in a branch
 
 Before the first change, of any size, create a branch from the main branch of the repository. The request includes
-the commit, the push and the pull request, so do them without asking. Never commit to the main branch and never
-merge: a person decides that. With several repositories, each one has its branch and its pull request. A correction
+the commit, the push and the pull request, so do them without asking. Never commit to the main branch, and
+merge only with the yes that `guild-pull-request` asks for. With several repositories, each one has its branch and its pull request. A correction
 of the same request continues in its branch.
 
 ## 5. Write the test first when the behavior changes
