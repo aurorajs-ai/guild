@@ -55,11 +55,12 @@ continues in its branch.
 ## 5. Write the test first when the behavior changes
 
 This applies to code written by hand, whatever the size. Write the test, run it, see it fail for the reason
-that you expect, and only then change the code. Then run the whole suite with the command of the profile.
+that you expect, and only then change the code. When you correct an error, the test reproduces it. Then run the
+whole suite with the command of the profile.
 
 - Texts, translations, documentation, comments, formatting, purely visual changes and generated files need no
   test. Do not add one.
-- If no reasonable test exists, do not write an empty one. Say why in your last message.
+- If no reasonable test exists, do not write an empty one. Say why in the pull request.
 - If the test command is missing, do not start: say who must answer it.
 - If the profile says that it does not apply, continue without tests and give the reason of the profile.
 

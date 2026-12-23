@@ -45,6 +45,11 @@ the payment button and the new module) it was the only one: the session changed 
 
 In the 18 sessions with a minor change, the size was in the text of the pull request or in the last message.
 
+Later the same day the text changed to ask for a test that reproduces the error, and for the reason of a missing test
+in the pull request instead of the last message. The three requests that it affects (correct a discount, correct a
+word, give Node more memory) ran again with the same versions: 3 of 3 each. The three sessions without a possible
+test wrote the reason in the text of the pull request.
+
 What the first versions of the text taught:
 
 - Claude Code did not load the `CLAUDE.md` of a project inside the temporary folder of a session. Those sessions

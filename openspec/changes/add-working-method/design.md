@@ -29,7 +29,7 @@ it no longer starts `/code-review` on its own.
 
 - Blocking an edit or a pull request.
 - Proving that the record is true.
-- Worktrees. The dispatcher will need them; a person chooses.
+- Creating worktrees. The dispatcher will need them; a person chooses.
 
 ## Decisions
 
@@ -153,7 +153,39 @@ the person who runs them, and nothing is claimed about another model or system.
 One size covers the whole request, because the risk is of the whole. Each repository has its own branch, record,
 pull request and, when there is one, specification. The board will later represent them as subtasks.
 
+### 10. The person decides the merge, and Claude can carry it out
+
+Asked by the owner, who already uses it in Catalyst. The decision is still of a person: the yes is given for one
+pull request and for the commit that it has at that moment. `guild-pull-request` asks after it opens the pull
+request, and `method.md` keeps one line: merge only with that yes.
+
+- Claude watches in the background, so the session stays free. It decides on what `gh pr checks` and
+  `gh pr view` report, not on the exit code of the watch, because a lost connection also ends it.
+- `gh pr merge --match-head-commit` makes GitHub refuse the merge when the branch has moved.
+- The merge uses a merge commit, or the method that the repository allows when it does not allow that one.
+- With several repositories there is one question for the pull requests of the request, and none is merged until
+  all of them can be, so that one half does not reach the main branch alone.
+- Without `gh` there is no offer.
+
+The automatic merge of GitHub was rejected: the repository must have it enabled, it does not cover a repository
+without required checks, and nobody cleans up or reports the error.
+
+### 11. `guild prune` instead of Git commands in the text
+
+It deletes, so its conditions are code with tests on the three systems and not something that Claude remembers.
+It removes a local branch, its worktree under `.claude/worktrees` and its remote branch only when the pull request
+was merged and the commit is the same. Without `--yes` it only prints the list.
+
+It covers every merged branch of the repository and not only the last one, as in Catalyst, because the ones that a
+person merged also stay behind. `guild` works in one repository each time: the one of the current folder.
+
+Claude normally works in a branch of the main checkout, which Git cannot delete while it is in use. Claude changes
+to the main branch before it runs the command, and the command keeps any branch that is in use.
+
 ## Risks / Trade-offs
+
+- [The session ends while Claude watches the checks] → Nothing is merged, and the pull request stays open for the
+  person. Guild leaves no process of its own running.
 
 - [Claude can skip a step or write something false in the record] → The record makes an omission visible. A
   block can be added for a step that fails often.
