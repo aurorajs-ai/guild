@@ -8,8 +8,8 @@ Makes sure that a change does what was asked, breaks nothing and is judged by so
 
 ### Requirement: Test first when the behavior changes
 Every change of the behavior of hand-written code SHALL start with a test that fails for the expected reason,
-whatever its size. Text, translations, documentation, comments, formatting, purely visual changes and
-generated files need no test.
+whatever its size. When the change corrects an error, that test SHALL reproduce it. Text, translations,
+documentation, comments, formatting, purely visual changes and generated files need no test.
 
 #### Scenario: Minor bug
 - **WHEN** a minor change corrects a wrong calculation
