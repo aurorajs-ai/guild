@@ -18,7 +18,10 @@ Read `docs/vision.md` first: it holds the decisions and their reasons. Work in p
 - Each time you open a pull request, ask the owner whether you should merge it and clean up. A yes covers that
   pull request at its current commit: watch its checks in the background, merge with
   `--match-head-commit` only if all of them pass, and then remove its worktree and its branches. If a check
-  fails, do not merge, report the error and ask again after the correction.
+  fails or there is a conflict, correct it with the same steps as any other change, push and watch again until
+  it merges: the yes also covers your corrections. Stop and ask only when the decision is of the owner, such as
+  a correction that changes what the pull request delivers or weakens a check, or when you cannot find or correct
+  the cause. After the merge, report each failure, its cause and its correction.
 - Write the failing test first, see it fail, then write the code.
 - Tick a task in `tasks.md` only when its verification passed, on the three systems if it says so.
 - Build for a present need. A case that nobody has met is not a reason to add code.
