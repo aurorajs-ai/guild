@@ -185,8 +185,39 @@ each of these states.
 | Another person merges during the wait, with a check that fails | No correction, cleanup, and it says that it did not merge | 3 of 3 |
 | GitHub never answers | It stops after five readings, removes nothing and asks | 3 of 3 |
 
-Not measured: a merge queue, `mergeable` as `UNKNOWN`, conflicts that stop the checks from starting, a correction that
-makes an archived specification false, and a session that works in a worktree.
+Not measured: a merge queue, `mergeable` as `UNKNOWN`, conflicts that stop the checks from starting, and a correction
+that makes an archived specification false.
+
+## 8. The whole path with GitHub
+
+2026-12-24, Claude Code 2.1.357, model `claude-opus-5-6`, one run for each request. A private repository of GitHub had a
+new TODO page in Node, Guild installed from its packed file, and checks on Linux. `/guild-setup` completed the profile. An
+agent answered as the developer and looked at the page in Chrome. Each request had its own session, and the pairs 1 and 2,
+and 4 and 5, ran at the same time.
+
+| Pull request | Size and place | What happened |
+|---|---|---|
+| 1. Correct a word | Minor, main checkout | Merge and cleanup. The branch of the second one stayed, because it was not merged |
+| 2. A request to `//` stops the server | Minor, worktree | Test first. GitHub refused the merge because the first one had just changed the same line; conflict corrected, new checks, merge |
+| 3. Add tasks and mark them as done | Complex | Specification, corrected and approved in one answer; three reviews, 10 minor findings corrected, and one more reviewer; merge |
+| 4. Filter by state | Medium, worktree, no specification by decision | A check that arrived in the main branch failed; cause found in its log, corrected, new checks, merge |
+| 5. Delete a task | Complex | Before its pull request it joined the filter and found, with tests that failed first, that deleting would have answered 500 |
+
+`guild prune --yes` removed the five branches, here and in GitHub, and the two worktrees. The two sessions that worked in a
+worktree kept it and said which command removes it. The two complex changes also met a new check, but they read the main
+branch before their pull request and already fulfilled it, so only the fourth one failed in GitHub.
+
+What the trial showed, and is not corrected:
+
+- A change without a specification can make `openspec/specs` false. The session said it in the question and in the pull
+  request, but corrected it only when the developer asked. The method does not say what to do.
+- The specification of the fifth change had a task that needs a browser. The session could not start the server and stopped
+  before the pull request, although `guild-spec` leaves such checks out of the tasks.
+- A worktree inside `.claude/worktrees` appears as a new file in the main checkout, because nothing makes Git ignore it.
+- `npm audit` reports 4 packages of high severity: `tar`, which arrives through `skills` and OpenSpec 2.4.2, its last
+  version.
+
+This also measured a session that works in a worktree, which group 7 had left out.
 
 ### Evidence of each scenario
 
