@@ -208,3 +208,7 @@ repository and commit the changes.
 In `package.json`, `.gitignore`, `CLAUDE.md` and `.claude/settings.json` Guild changes only its own
 entries. If your project already has a status line, Guild keeps it. These files must be UTF-8: Guild stops
 before it writes when one has another encoding.
+
+## License
+
+[Apache License 2.0](LICENSE)
