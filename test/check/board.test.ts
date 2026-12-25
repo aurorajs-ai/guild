@@ -1,11 +1,11 @@
-import { rmSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { boardState } from '../../src/check/board.js';
 import { reportText, sessionStartMessage } from '../../src/check/report.js';
 import { init } from '../../src/install/init.js';
 import { parseProfile } from '../../src/profile/parse.js';
-import { read, repository, temporaryFolder, write } from '../install/project.js';
+import { commitAll, git, read, repository, temporaryFolder, write } from '../install/project.js';
 import { COMPLETE } from './project.js';
 
 const ONE = COMPLETE.replace(/ {2}- \{ id: front.*\n/, '').replace('id: back, path: ./back', 'id: shop, path: .');
@@ -67,6 +67,61 @@ describe('the board in guild check', () => {
     settings(() => 'statuses: [');
 
     expect(boardState(shop, profile, open).problems[0]?.message).toContain('not valid YAML');
+  });
+
+  it('accepts what Backlog.md accepts: a repeated key and another case', () => {
+    settings((text) => text.replace(/statuses:.*/, 'labels: []\nstatuses: ["to do", "queued", "in progress", "blocked", "done"]'));
+
+    expect(boardState(shop, profile, open).problems).toEqual([]);
+  });
+
+  it.each(['backlog/config.yaml', '.backlog/config.yaml'])('finds the settings in %s', (file) => {
+    const text = read(shop, 'backlog.config.yml');
+    rmSync(join(shop, 'backlog.config.yml'));
+    write(join(shop, file), text);
+
+    expect(boardState(shop, profile, open).problems).toEqual([]);
+  });
+
+  describe('with a remote', () => {
+    beforeEach(() => {
+      const remote = join(folder, 'remote.git');
+      git(folder, 'init', '--quiet', '--bare', '--initial-branch=main', remote);
+      git(shop, 'switch', '--quiet', '--create', 'main');
+      git(shop, 'remote', 'add', 'origin', remote);
+    });
+    const push = (): void => {
+      commitAll(shop);
+      git(shop, 'push', '--quiet', 'origin', 'main');
+    };
+
+    it('says that the board must reach the main branch', () => {
+      const text = read(shop, 'backlog.config.yml');
+      rmSync(join(shop, 'backlog.config.yml'));
+      push();
+      write(join(shop, 'backlog.config.yml'), text);
+
+      expect(boardState(shop, profile, open).problems[0]?.message).toMatch(/backlog.config.yml.*not in main/);
+    });
+
+    it('uses the board of the main branch in an older branch, and does not create another one', async () => {
+      push();
+      git(shop, 'switch', '--quiet', '--create', 'old');
+      rmSync(join(shop, 'backlog.config.yml'));
+
+      expect(boardState(shop, profile, open).problems).toEqual([]);
+      expect((await init(shop, {})).board).toBe(false);
+      expect(existsSync(join(shop, 'backlog.config.yml'))).toBe(false);
+    });
+
+    it('checks the statuses of the main branch', () => {
+      const text = read(shop, 'backlog.config.yml');
+      settings((current) => current.replace('"Queued", ', ''));
+      push();
+      write(join(shop, 'backlog.config.yml'), text);
+
+      expect(boardState(shop, profile, open).problems[0]?.message).toContain('Queued');
+    });
   });
 
   it('says that a protected branch needs a permission, which is not a problem by itself', () => {

@@ -135,7 +135,7 @@ export function fetch(folder: string, branch: string): string {
 /** The files of the board that exist: the configuration and the folder of the tasks. */
 export function boardFiles(path: string): string[] {
   if (existsSync(join(path, CONFIG))) {
-    const { backlog_directory: own } = (parse(readFileSync(join(path, CONFIG), 'utf8')) ?? {}) as {
+    const { backlog_directory: own } = (parse(readFileSync(join(path, CONFIG), 'utf8'), { uniqueKeys: false }) ?? {}) as {
       backlog_directory?: unknown;
     };
     if (typeof own === 'string' && existsSync(join(path, own))) return [CONFIG, own];

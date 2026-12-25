@@ -1,7 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { parse } from 'yaml';
-import { settingsIn, STATUSES, supportsBoard } from '../board/settings.js';
+import { settingsHere, settingsInMain, STATUSES, supportsBoard } from '../board/settings.js';
 import type { GitHub } from '../github.js';
 import type { Profile } from '../profile/parse.js';
 
@@ -18,26 +16,34 @@ export function boardState(repository: string, profile: Profile, gh?: GitHub): B
   if (!supportsBoard(profile)) return { problems: [], notes: [] };
   const branch = profile.repos?.[0]?.branch;
   return {
-    problems: settingsProblems(repository),
+    problems: settingsProblems(repository, profile),
     // A branch without an answer is already in the missing data.
     notes: gh && branch ? protectionNotes(repository, branch, gh) : [],
   };
 }
 
-function settingsProblems(repository: string): BoardState['problems'] {
-  const file = settingsIn(repository);
-  if (!file) return [{ message: 'The project has no board', command: 'npx --no guild init' }];
+function settingsProblems(repository: string, profile: Profile): BoardState['problems'] {
+  const here = settingsHere(repository);
+  const main = settingsInMain(repository, profile);
+  if (main === null && here) {
+    return [{ message: `${here.file} is not in ${profile.repos?.[0]?.branch} yet. Merge it, because the board is there` }];
+  }
+  const settings = main ?? here;
+  if (!settings) return [{ message: 'The project has no board', command: 'npx --no guild init' }];
 
+  const { file, text } = settings;
   let statuses: unknown;
   try {
-    statuses = (parse(readFileSync(join(repository, file), 'utf8')) as { statuses?: unknown } | null)?.statuses;
+    // Backlog.md accepts a repeated key.
+    statuses = (parse(text, { uniqueKeys: false }) as { statuses?: unknown } | null)?.statuses;
   } catch {
     return [{ message: `${file} is not valid YAML` }];
   }
-  const found = Array.isArray(statuses) ? statuses : [];
-  const absent = STATUSES.filter((status) => !found.includes(status));
+  // Backlog.md does not distinguish the case.
+  const found = (Array.isArray(statuses) ? statuses : []).map((status) => String(status).toLowerCase());
+  const absent = STATUSES.filter((status) => !found.includes(status.toLowerCase()));
   if (absent.length > 0) return [{ message: `Add these statuses in ${file}: ${absent.join(', ')}` }];
-  if (found.at(-1) !== STATUSES.at(-1)) {
+  if (found.at(-1) !== 'done') {
     return [{ message: `Done must be the last status in ${file}, because Backlog.md ends a task there` }];
   }
   return [];

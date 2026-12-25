@@ -1,5 +1,6 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { runProgram } from '../github.js';
 import { pathInside } from '../install/installation.js';
 import type { Profile } from '../profile/parse.js';
 
@@ -14,9 +15,37 @@ export function supportsBoard({ repos }: Profile): boolean {
   return repos?.length === 1 && pathInside(repos[0]?.path ?? '') === '.';
 }
 
-/** Path of the settings of the board that a repository has, from its root. */
-export function settingsIn(repository: string): string | undefined {
-  return [CONFIG, 'backlog/config.yml', '.backlog/config.yml'].find((file) => existsSync(join(repository, file)));
+/** Where Backlog.md looks for its settings. */
+const PLACES = [CONFIG, ...['backlog', '.backlog'].flatMap((folder) => [`${folder}/config.yml`, `${folder}/config.yaml`])];
+
+export interface Settings {
+  /** Path from the root of the repository. */
+  file: string;
+  text: string;
+}
+
+/** The settings of the board in the files of a checkout. */
+export function settingsHere(repository: string): Settings | undefined {
+  const file = PLACES.find((place) => existsSync(join(repository, place)));
+  return file === undefined ? undefined : { file, text: readFileSync(join(repository, file), 'utf8') };
+}
+
+/**
+ * The settings of the board in the main branch of the remote, as the last fetch left it. They are the ones that
+ * count. Null when that branch has none, and undefined when this clone does not know the branch.
+ */
+export function settingsInMain(repository: string, profile: Profile): Settings | null | undefined {
+  const branch = profile.repos?.[0]?.branch;
+  if (!branch) return undefined;
+  const ref = `refs/remotes/origin/${branch}`;
+  try {
+    runProgram('git', ['rev-parse', '--verify', '--quiet', ref], repository);
+  } catch {
+    return undefined;
+  }
+  const found = runProgram('git', ['ls-tree', '--name-only', '-z', ref, '--', ...PLACES], repository).split('\0');
+  const file = PLACES.find((place) => found.includes(place));
+  return file === undefined ? null : { file, text: runProgram('git', ['show', `${ref}:${file}`], repository) };
 }
 
 /** Settings of a new board, with one line for each value, as Backlog.md writes them. */

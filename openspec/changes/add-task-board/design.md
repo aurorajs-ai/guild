@@ -141,6 +141,8 @@ so an interrupted meeting loses nothing. `guild-task` prepares, starts and block
 
 `guild init` creates the configuration when the project has no board. An existing one keeps its folder, its prefix and
 its tasks. `guild check` reports the statuses that are missing and does not change them.
+It reads them from the main branch of the remote, as the last fetch left it, because the tasks are there. The checkout
+counts only when the clone does not know that branch.
 
 ## Risks / Trade-offs
 

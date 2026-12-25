@@ -81,8 +81,8 @@ describe('guild init with an answers file', () => {
   it('creates the board of a project with one repository', async () => {
     const report = await answers(ONE.replace('name: shop,', `name: 'Ana''s "shop"',`));
 
-    const settings = parse(read(shop, 'backlog.config.yml')) as Record<string, unknown>;
-    expect(settings).toMatchObject({
+    const text = read(shop, 'backlog.config.yml');
+    expect(parse(text)).toMatchObject({
       project_name: 'Ana\'s "shop"',
       statuses: ['To Do', 'Queued', 'In Progress', 'Blocked', 'Done'],
       auto_commit: false,
@@ -91,7 +91,7 @@ describe('guild init with an answers file', () => {
     expect(report.board).toBe(true);
     expect(backlog(['task', 'create', 'One', '--plain'], shop).out).toContain('T-1');
     // Backlog.md would change settings of an earlier version by itself.
-    expect(parse(read(shop, 'backlog.config.yml'))).toEqual(settings);
+    expect(read(shop, 'backlog.config.yml')).toBe(text);
   });
 
   it('keeps the board after a second run', async () => {
@@ -111,6 +111,14 @@ describe('guild init with an answers file', () => {
 
     expect(existsSync(join(shop, 'backlog.config.yml'))).toBe(false);
     expect(report.board).toBe(false);
+  });
+
+  it('creates the board when a folder with its name has no settings', async () => {
+    write(join(shop, 'backlog/notes.md'), 'notes');
+
+    expect((await answers(ONE)).board).toBe(true);
+
+    expect(read(shop, 'backlog/notes.md')).toBe('notes');
   });
 
   it('creates no board when the code is in other repositories', async () => {

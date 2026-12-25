@@ -138,7 +138,7 @@ async function runCheck(args: string[], { out }: Output): Promise<number> {
     args,
     options: { repo: { type: 'string' }, json: { type: 'boolean' } },
   });
-  const readiness = await check(process.cwd(), values.repo, runGitHub);
+  const readiness = await check(process.cwd(), values.repo, (gh, folder) => runGitHub(gh, folder, 10_000));
   out(values.json ? `${JSON.stringify(readiness, null, 2)}\n` : reportText(readiness));
   return readiness.ready ? 0 : 1;
 }

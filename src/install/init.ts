@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONFIG, newSettings, settingsIn, supportsBoard } from '../board/settings.js';
+import { CONFIG, newSettings, settingsHere, settingsInMain, supportsBoard } from '../board/settings.js';
 import { findProject, repositoryOf } from '../profile/find.js';
 import { missingValues, valueAt, type MissingValue } from '../profile/missing.js';
 import { parseProfile, type Profile } from '../profile/parse.js';
@@ -47,18 +47,13 @@ export async function init(folder: string, { answers, prompter }: InitOptions): 
   checkStructure(profile);
   const { changes, ...report } = installation(root, profile);
   if (text !== recorded) changes.unshift({ path, content: text });
-  // The project owns its settings, so they are written only once.
-  const board = supportsBoard(profile) && !hasBoard(root);
+  // The project owns its settings, so they are written only once. An older branch can lack them.
+  const board = supportsBoard(profile) && !settingsHere(root) && !settingsInMain(root, profile);
   if (board) {
     changes.push({ path: join(root, CONFIG), content: newSettings(profile.project?.name ?? '') });
   }
   applyChanges(root, changes);
   return { ...report, missing: missingValues(profile), board };
-}
-
-/** Backlog.md also accepts a folder without settings. */
-function hasBoard(root: string): boolean {
-  return settingsIn(root) !== undefined || ['backlog', '.backlog'].some((name) => existsSync(join(root, name)));
 }
 
 /** Adds to the recorded profile the answers that it does not have. */

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { chmodSync, existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -92,6 +92,33 @@ describe('guild check', () => {
       ],
       missing: [{ key: 'security.surface', command: '/guild-setup' }],
     });
+  });
+
+  it('is not ready without a status of the board, and only asks GitHub outside of the session start', async () => {
+    const one = COMPLETE.replace(/ {2}- \{ id: front.*\n/, '').replace('id: back, path: ./back', 'id: shop, path: .');
+    const shop = await project(folder, one);
+    // The `claude` of the test and this `gh` are in the same folder of programs.
+    const program = join(folder, 'bin/gh.mjs');
+    write(program, `import { writeFileSync } from 'node:fs';
+writeFileSync(${JSON.stringify(join(folder, 'asked'))}, '');
+console.log('{"protected":true}');
+`);
+    write(join(folder, 'bin/gh.cmd'), `@"${process.execPath}" "${program}" %*\r\n`);
+    write(join(folder, 'bin/gh'), `#!/bin/sh\nexec "${process.execPath}" "${program}" "$@"\n`);
+    chmodSync(join(folder, 'bin/gh'), 0o755);
+
+    guild(shop, 'session-start');
+    expect(existsSync(join(folder, 'asked'))).toBe(false);
+
+    // Windows does not start a `.cmd` without a shell, and there `gh` is an `.exe`.
+    const ready = guild(shop, 'check');
+    expect(ready.status).toBe(0);
+    if (process.platform !== 'win32') expect(ready.stdout).toContain('main is protected');
+
+    write(join(shop, 'backlog.config.yml'), read(shop, 'backlog.config.yml').replace('"Queued", ', ''));
+    const result = guild(shop, 'check');
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('shop: not ready');
   });
 
   it('has no ready repository when a tool is not available', async () => {
