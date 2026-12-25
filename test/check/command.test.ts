@@ -94,9 +94,21 @@ describe('guild check', () => {
     });
   });
 
-  it('is not ready without a status of the board, and only asks GitHub outside of the session start', async () => {
-    const one = COMPLETE.replace(/ {2}- \{ id: front.*\n/, '').replace('id: back, path: ./back', 'id: shop, path: .');
-    const shop = await project(folder, one);
+  const ONE = COMPLETE.replace(/ {2}- \{ id: front.*\n/, '').replace('id: back, path: ./back', 'id: shop, path: .');
+
+  it('is not ready without a status of the board', async () => {
+    const shop = await project(folder, ONE);
+    write(join(shop, 'backlog.config.yml'), read(shop, 'backlog.config.yml').replace('"Queued", ', ''));
+
+    const result = guild(shop, 'check');
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('shop: not ready');
+  });
+
+  // It starts several programs, and Windows needs more time for each one.
+  it('asks GitHub for the protection, but not when a session starts', { timeout: 20_000 }, async () => {
+    const shop = await project(folder, ONE);
     // The `claude` of the test and this `gh` are in the same folder of programs.
     const program = join(folder, 'bin/gh.mjs');
     write(program, `import { writeFileSync } from 'node:fs';
@@ -114,11 +126,6 @@ console.log('{"protected":true}');
     const ready = guild(shop, 'check');
     expect(ready.status).toBe(0);
     if (process.platform !== 'win32') expect(ready.stdout).toContain('main is protected');
-
-    write(join(shop, 'backlog.config.yml'), read(shop, 'backlog.config.yml').replace('"Queued", ', ''));
-    const result = guild(shop, 'check');
-    expect(result.status).toBe(1);
-    expect(result.stdout).toContain('shop: not ready');
   });
 
   it('has no ready repository when a tool is not available', async () => {
