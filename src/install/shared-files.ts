@@ -32,12 +32,13 @@ export function withGuildDependency(current: Text, version: string): string {
   });
 }
 
-/** Ignores the local file of the developer, the installed packages and the nested repositories. */
+/** Ignores what Guild keeps on each machine, the installed packages and the nested repositories. */
 export function withGitignoreBlock(current: Text, nested: readonly string[]): string {
   const eol = eolOf(current);
   const block = [
     BLOCK_START,
     '/.guild/local.yaml',
+    '/.guild/board/',
     'node_modules/',
     ...nested.map((path) => `/${path}/`),
     BLOCK_END,

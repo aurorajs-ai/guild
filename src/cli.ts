@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { runOnBoard } from './board/run.js';
 import { check } from './check/check.js';
 import { setDeveloper } from './check/identity.js';
 import { reportText, sessionStartMessage } from './check/report.js';
@@ -30,6 +31,7 @@ Commands:
     skip <key> <reason>           Record that a repository has no such command
     verify <key> [<command>]      Run a command in its repository and record it if it starts
   openspec <arguments>  Run the OpenSpec version that Guild fixes
+  board run <arguments>  Run Backlog.md on the tasks of the main branch and share the change
   prune      List the branches and worktrees of this repository whose pull request was merged
     --yes             Remove them, with their remote branches, and update the main branch
 
@@ -53,6 +55,7 @@ const COMMANDS: Record<string, Command> = {
   identity: runIdentity,
   profile: runProfile,
   openspec: (args) => runOpenSpec(args, process.cwd()),
+  board: runBoard,
   prune: runPrune,
   // Used by `.guild/bootstrap.mjs`, so the help does not name it.
   'session-start': runSessionStart,
@@ -175,6 +178,11 @@ async function runProfile([action = '', ...args]: string[], output: Output): Pro
     else skip(folder, key, second);
   }
   output.out(`${key} is recorded.\n`);
+}
+
+function runBoard([action, ...args]: string[], output: Output): number {
+  if (action !== 'run') throw new Error('Usage: guild board run <arguments of Backlog.md>');
+  return runOnBoard(args, process.cwd(), { output });
 }
 
 function runPrune(args: string[], output: Output): number {
