@@ -23,3 +23,16 @@ Not measured on GitHub: a protected main branch. A local remote that refuses the
 them came when it had already ended. The next command worked each time. Then six commands at the same time
 created six tasks, with
 different numbers.
+
+## 2. State of a task
+
+2026-12-25, macOS, a clone of the same private repository of GitHub.
+
+| Case | Result |
+|---|---|
+| `guild board start 1` | In progress in `main`, in 3.4 seconds |
+| `guild board sync` with no merged pull request | The task stays in progress, in 1.8 seconds |
+| Session start | 2.5 seconds, with the folder of the tasks and T-1 in progress |
+
+Not measured on GitHub yet: a merged pull request that ends a task. The tests cover it with an answer in the same
+format that `gh` gave for this repository.

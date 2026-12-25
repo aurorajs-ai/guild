@@ -47,7 +47,24 @@ export function runOnBoard(
   if (name === '' || name.startsWith('-') || NOT_A_CHANGE.includes(name)) {
     throw new Error(`"guild board run" does not run "${name}". Use it to read and change tasks`);
   }
-  const board = boardFolder(folder);
+  return changeBoard(folder, (place) => program(args, place), { output });
+}
+
+export interface ChangeOptions {
+  output: Output;
+  /** The action reads the tasks each time, so it can run again although another person changed the same one. */
+  rereads?: boolean;
+  /** Longest wait for the remote and for another session, in milliseconds. */
+  timeout?: number;
+}
+
+/** Runs an action on the last version of the board and shares what it changed. Returns its exit code. */
+export function changeBoard(
+  folder: string,
+  action: (place: string) => Result,
+  { output, rereads = false, timeout }: ChangeOptions,
+): number {
+  const board: BoardFolder = { ...boardFolder(folder), ...(timeout && { timeout }) };
   return withLock(board, () => {
     for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
       const base = refresh(board, output.err);
@@ -57,8 +74,8 @@ export function runOnBoard(
         if (boardFiles(board.path).length === 0) {
           throw new Error('The main branch has no board. Run "guild init" and merge its files');
         }
-        result = program(args, board.path);
-        shared = result.code !== 0 || share(board, base);
+        result = action(board.path);
+        shared = result.code !== 0 || share(board, base, rereads);
       } catch (error) {
         try {
           finish(board);
@@ -83,7 +100,7 @@ export function runOnBoard(
 }
 
 /** Commits and pushes the change of a command. Returns false when it must run again on a newer version. */
-function share({ path, branch }: BoardFolder, base: string): boolean {
+function share({ path, branch }: BoardFolder, base: string, rereads: boolean): boolean {
   // Backlog.md can make its own commits, and one change is one commit.
   git(path, 'reset', '--quiet', '--soft', base);
   git(path, 'add', '--all', '--', ...boardFiles(path));
@@ -118,6 +135,7 @@ function share({ path, branch }: BoardFolder, base: string): boolean {
         `request. The remote said:\n${reason.message}`,
     );
   }
+  if (rereads) return false;
   // A command that runs again could replace what another person has just written. Backlog.md writes its data
   // version in the settings by itself, and that is not the text of anybody.
   const theirs = git(path, 'diff', '--name-only', '--no-renames', '-z', base, remote).split('\0');

@@ -26,6 +26,8 @@ export interface BoardFolder {
   busy: string;
   /** File where Git keeps the rules that belong only to this machine. */
   exclude: string;
+  /** Longest wait for the remote and for another session, in milliseconds. */
+  timeout?: number;
 }
 
 const LOCK_WAIT = 60_000;
@@ -63,7 +65,7 @@ export function refresh(board: BoardFolder, warn: (text: string) => void): strin
 
   const exists = existsSync(path);
   if (exists) checkFiles(path);
-  const commit = fetch(main, branch);
+  const commit = fetch(main, branch, board.timeout);
   if (exists) checkCommits(path, commit);
 
   writeFileSync(busy, '');
@@ -120,10 +122,10 @@ function hide(exclude: string): void {
 }
 
 /** Brings the main branch of the remote and returns its commit. */
-export function fetch(folder: string, branch: string): string {
+export function fetch(folder: string, branch: string, timeout?: number): string {
   const tracking = `refs/remotes/origin/${branch}`;
   try {
-    git(folder, 'fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${branch}:${tracking}`);
+    runGit(folder, ['fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${branch}:${tracking}`], timeout);
   } catch (error) {
     throw new Error(`The board could not be read from origin. Git said:\n${(error as Error).message}`, {
       cause: error,
@@ -144,8 +146,8 @@ export function boardFiles(path: string): string[] {
 }
 
 /** Runs an action while no other process of this machine uses the folder. */
-export function withLock<T>({ lock }: BoardFolder, action: () => T): T {
-  const limit = Date.now() + LOCK_WAIT;
+export function withLock<T>({ lock, timeout = LOCK_WAIT }: BoardFolder, action: () => T): T {
+  const limit = Date.now() + timeout;
   while (!take(lock)) {
     if (Date.now() > limit) {
       throw new Error(`Another session is using the board. If there is none, delete ${lock}`);
@@ -249,11 +251,16 @@ function checkCommits(path: string, commit: string): void {
 
 /** Runs Git without the hooks of the project, which are for its code, and without questions. */
 export function git(folder: string, ...args: string[]): string {
+  return runGit(folder, args);
+}
+
+function runGit(folder: string, args: readonly string[], timeout?: number): string {
   try {
     return execFileSync('git', ['-c', `core.hooksPath=${join(folder, '.git', 'no-hooks')}`, ...args], {
       cwd: folder,
       encoding: 'utf8',
       env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+      timeout,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
   } catch (error) {
