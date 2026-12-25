@@ -96,7 +96,10 @@ describe('guild check', () => {
 
   const ONE = COMPLETE.replace(/ {2}- \{ id: front.*\n/, '').replace('id: back, path: ./back', 'id: shop, path: .');
 
-  it('is not ready without a status of the board', async () => {
+  // The first start of `gh` on a Windows machine of GitHub takes about six seconds.
+  const SLOW = { timeout: 20_000 };
+
+  it('is not ready without a status of the board', SLOW, async () => {
     const shop = await project(folder, ONE);
     write(join(shop, 'backlog.config.yml'), read(shop, 'backlog.config.yml').replace('"Queued", ', ''));
 
@@ -106,8 +109,7 @@ describe('guild check', () => {
     expect(result.stdout).toContain('shop: not ready');
   });
 
-  // It starts several programs, and Windows needs more time for each one.
-  it('asks GitHub for the protection, but not when a session starts', { timeout: 20_000 }, async () => {
+  it('asks GitHub for the protection, but not when a session starts', SLOW, async () => {
     const shop = await project(folder, ONE);
     // The `claude` of the test and this `gh` are in the same folder of programs.
     const program = join(folder, 'bin/gh.mjs');
