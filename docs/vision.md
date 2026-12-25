@@ -89,4 +89,4 @@ Changes 1 to 4 are tried in a real project before change 5 is finished.
 
 ## Open questions
 
-- License of any Superpowers or Catalyst text that is adapted.
+- License of any Superpowers text that is adapted. Catalyst has the same license as Guild, Apache 2.0.

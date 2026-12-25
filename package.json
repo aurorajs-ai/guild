@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Technology-agnostic development method for teams that build software with Claude Code",
+  "license": "Apache-2.0",
   "type": "module",
   "bin": {
     "guild": "dist/bin.js"
