@@ -52,16 +52,20 @@ When the task that a command edits changed in the remote during the operation, G
 - **WHEN** two people edit the same task and the second push is refused
 - **THEN** the second command says that the task changed, and the first change stays
 
-### Requirement: Web board
-`guild board` SHALL open the web board of Backlog.md with the last version, from any branch, and share what is
-edited there while it is open. When it closes, it SHALL say whether something was not shared.
+### Requirement: Open board
+`guild board` SHALL open the terminal board of Backlog.md with the last version, from any branch, and `guild board --web`
+its web board. While it is open, Guild SHALL show the changes of the team and share what is edited there. When it closes, it SHALL say whether something was not shared.
 
-#### Scenario: Task assigned in the web board
-- **WHEN** a person assigns a task in the web board
+#### Scenario: Change of another person
+- **WHEN** the board is open and another clone shares a new task
+- **THEN** the task appears without opening the board again
+
+#### Scenario: Task edited in the board
+- **WHEN** a person changes a task in the terminal or in the web board
 - **THEN** the change reaches the main branch without another command
 
 #### Scenario: Edit that meets another one
-- **WHEN** a web edit meets another version of the same task
+- **WHEN** an edit made in the board meets another version of the same task
 - **THEN** the version of the team stays, the other one is kept in a file and the person is told where it is
 
 ### Requirement: One repository

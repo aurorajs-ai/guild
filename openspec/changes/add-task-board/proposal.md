@@ -19,7 +19,8 @@ question, so that the person who starts a task has none. Today that agreement st
   answer with the person who gave it, and assigns.
 - Refuse to start a task with an open functional question, or one of another person without a confirmation.
 - Move a task to Done when its pull request is merged.
-- Open the web board of Backlog.md with one command, and share what is edited there.
+- Open the terminal board of Backlog.md with one command, or its web board with an option. It shows what the others
+  change and shares what is edited there.
 - Move the board before the project knowledge in the roadmap.
 
 Out of scope, until use asks for it: projects with several repositories, a main branch that refuses direct pushes,
@@ -48,4 +49,7 @@ the dispatcher and the use of Queued, moving abandoned tasks to Blocked, and imp
 - **Code**: one command, `guild board`, and changes in `init`, `check` and `session-start`.
 - **Dependencies**: none new. Backlog.md is already a fixed dependency.
 - **History**: each change of a task is one commit in the main branch, with the prefix `chore(board):`.
+- **claude-workspace**: it opens the board of a project in a terminal, below its monitor. In a project with Guild it
+  must run `guild board` instead of `backlog board`. That change goes in its own repository. Guild does not depend
+  on it, because it needs macOS and Ghostty.
 - **Permissions**: the team needs to push to the main branch without a pull request.

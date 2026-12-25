@@ -18,7 +18,10 @@ Measured on macOS with Backlog.md 2.0.5, local remotes and two clones of a proje
   uncommitted changes, which stayed as they were. With a push of another clone in the middle, the second attempt
   gave the next free number.
 
-Not measured: GitHub, Windows and Linux, and the web board together with changes that arrive from outside.
+- With the terminal board open in that folder, a task that another clone shared appeared less than a second after the
+  folder was refreshed.
+
+Not measured: GitHub, Windows and Linux, and an edit made in the terminal or web board.
 
 ## Goals / Non-Goals
 
@@ -52,7 +55,7 @@ carries a change of the board and its merge has no conflict there.
 `guild board run <arguments>` runs the fixed Backlog.md with those arguments:
 
 1. Take the lock of the folder, so that two sessions of one machine do not mix.
-2. Share what the web board left there, then move to the last commit of the remote.
+2. Share what an open board left there, then move to the last commit of the remote.
 3. Run Backlog.md.
 4. Commit only the files of the board and push to the main branch.
 5. If the push is refused because the remote moved, discard this commit, refresh and run the command again, three
@@ -107,10 +110,14 @@ date Backlog.md keeps, so a task that somebody starts again is not closed by its
 It runs when a session starts and after a merge that Claude does. At the start of a session it has a time limit: if
 GitHub does not answer, the session continues and says that the board may be old.
 
-### 7. The web board shares while it is open
+### 7. An open board stays current and shares
 
-`guild board` refreshes the folder, opens the web board there and shares each change a few seconds after it is made, with
-the same lock. A web change cannot be run again, so if it meets another version of the same task, Guild keeps the
+`guild board` opens the terminal board of the fixed Backlog.md in the folder, and `guild board --web` the web one. While
+it is open, Guild refreshes the folder and shares each edit a few seconds after it is made, with the same lock. The
+terminal is the default because the owner works with it, through `claude-workspace`: that program only has to start
+`guild board` in its lower pane, and it receives the right folder and the fixed version instead of a global one.
+
+An edit made in a board cannot be run again, so if it meets another version of the same task, Guild keeps the
 version of the team, saves the other one in a file outside Git and says where it is. If a new task has a number
 that was just taken, Guild changes the number of the one that was not shared.
 
