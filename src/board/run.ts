@@ -2,7 +2,17 @@ import { spawnSync } from 'node:child_process';
 import { basename } from 'node:path';
 import type { Output } from '../cli.js';
 import { programOf } from '../package.js';
-import { boardFiles, CONFIG, boardFolder, fetch, git, refresh, withLock, type BoardFolder } from './folder.js';
+import {
+  boardFiles,
+  boardFolder,
+  CONFIG,
+  fetch,
+  finish,
+  git,
+  refresh,
+  withLock,
+  type BoardFolder,
+} from './folder.js';
 
 export interface Result {
   code: number;
@@ -33,22 +43,35 @@ export function runOnBoard(
   { output, program = backlog }: RunOptions,
 ): number {
   const [name = ''] = args;
-  if (name === '' || NOT_A_CHANGE.includes(name)) {
+  // An option before the name could hide one of them.
+  if (name === '' || name.startsWith('-') || NOT_A_CHANGE.includes(name)) {
     throw new Error(`"guild board run" does not run "${name}". Use it to read and change tasks`);
   }
   const board = boardFolder(folder);
   return withLock(board, () => {
     for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
       const base = refresh(board);
-      const files = boardFiles(board.path);
-      let shared: boolean;
       let result: Result;
+      let shared: boolean;
       try {
+        if (boardFiles(board.path).length === 0) {
+          throw new Error('The main branch has no board. Run "guild init" and merge its files');
+        }
         result = program(args, board.path);
-        shared = result.code !== 0 || share(board, base, files);
-      } finally {
-        // Also what the command wrote outside of the board. After a push it is already in the remote.
-        clean(board);
+        shared = result.code !== 0 || share(board, base);
+      } catch (error) {
+        try {
+          finish(board);
+        } catch {
+          // The first error says more, and the next command creates the folder again.
+        }
+        throw error;
+      }
+      try {
+        finish(board);
+      } catch (error) {
+        // The change is already shared, and the next command creates the folder again.
+        output.err(`guild: ${board.path} could not be cleaned: ${(error as Error).message}\n`);
       }
       if (!shared) continue;
       output.out(result.out);
@@ -60,8 +83,10 @@ export function runOnBoard(
 }
 
 /** Commits and pushes the change of a command. Returns false when it must run again on a newer version. */
-function share({ path, branch }: BoardFolder, base: string, files: readonly string[]): boolean {
-  git(path, 'add', '--all', '--', ...files);
+function share({ path, branch }: BoardFolder, base: string): boolean {
+  // Backlog.md can make its own commits, and one change is one commit.
+  git(path, 'reset', '--quiet', '--soft', base);
+  git(path, 'add', '--all', '--', ...boardFiles(path));
   const changes = git(path, 'diff', '--cached', '--name-status', '--no-renames', '-z', base);
   if (changes === '') return true;
   git(path, 'commit', '--quiet', '--allow-empty', '-m', messageOf(changes));
@@ -69,13 +94,22 @@ function share({ path, branch }: BoardFolder, base: string, files: readonly stri
   const commit = git(path, 'rev-parse', 'HEAD').trim();
   let reason: Error;
   try {
-    git(path, 'push', '--quiet', 'origin', `HEAD:refs/heads/${branch}`);
+    git(path, 'push', '--quiet', '--no-follow-tags', 'origin', `HEAD:refs/heads/${branch}`);
     return true;
   } catch (error) {
     reason = error as Error;
   }
 
-  const remote = fetch(path, branch);
+  let remote: string;
+  try {
+    remote = fetch(path, branch);
+  } catch (error) {
+    throw new Error(
+      'The connection ended, so it is not known whether the change was shared. Look at the board before you ' +
+        `repeat the command. ${(error as Error).message}`,
+      { cause: error },
+    );
+  }
   // The connection can end after the remote accepted the push.
   if (git(path, 'merge-base', commit, remote).trim() === commit) return true;
   if (remote === base) {
@@ -94,11 +128,6 @@ function share({ path, branch }: BoardFolder, base: string, files: readonly stri
     throw new Error(`${both.join(', ')} changed in the meantime, so nothing was changed. Read it again`);
   }
   return false;
-}
-
-function clean(board: BoardFolder): void {
-  git(board.path, 'reset', '--quiet', '--hard', `refs/remotes/origin/${board.branch}`);
-  git(board.path, 'clean', '--quiet', '-d', '--force');
 }
 
 const VERBS: Record<string, string> = { A: 'add', M: 'change', D: 'remove' };
@@ -127,9 +156,20 @@ export function backlog(args: readonly string[], folder: string): Result {
   const { error, status, stdout, stderr } = spawnSync(
     process.execPath,
     [programOf('backlog.md', 'backlog', 'Backlog.md'), ...args],
-    { cwd: folder, encoding: 'utf8', input: '', maxBuffer: 64 * 1024 * 1024 },
+    { cwd: folder, encoding: 'utf8', env: withoutHooks(), input: '', maxBuffer: 64 * 1024 * 1024 },
   );
   if (error) throw error;
   // A signal has no code.
   return { code: status ?? 1, out: stdout, err: stderr };
+}
+
+/** Adds a setting for the commits that Backlog.md makes, after those that the environment already has. */
+function withoutHooks(): NodeJS.ProcessEnv {
+  const count = Number(process.env.GIT_CONFIG_COUNT ?? 0);
+  return {
+    ...process.env,
+    GIT_CONFIG_COUNT: String(count + 1),
+    [`GIT_CONFIG_KEY_${count}`]: 'core.hooksPath',
+    [`GIT_CONFIG_VALUE_${count}`]: '.git/no-hooks',
+  };
 }

@@ -18,3 +18,8 @@ Backlog.md writes `backlog_data_version` in settings that do not have it, also w
 command on such a board makes one commit for it.
 
 Not measured on GitHub: a protected main branch. A local remote that refuses the push covers it in the tests.
+
+2026-12-25, macOS, a local remote. A command was interrupted at 17 different moments, from 0.05 to 0.9 seconds; some of
+them came when it had already ended. The next command worked each time. Then six commands at the same time
+created six tasks, with
+different numbers.

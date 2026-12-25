@@ -61,9 +61,20 @@ const COMMANDS: Record<string, Command> = {
   'session-start': runSessionStart,
 };
 
+/**
+ * Git gives these variables to a hook or an alias, and Backlog.md accepts its own. With them, a command would act
+ * on another place than the folder that Guild says.
+ */
+const PLACES = [
+  ...['GIT_DIR', 'GIT_WORK_TREE', 'GIT_IMPLICIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_PREFIX'],
+  ...['GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE'],
+  ...['BACKLOG_CWD', 'BACKLOG_FORCE_PROJECT_ROOT'],
+];
+
 /** Runs the command and returns its exit code. */
 export async function run(args: readonly string[], output: Output): Promise<number> {
   const [first, ...rest] = args;
+  for (const name of PLACES) delete process.env[name];
 
   if (first === undefined || first === '--help') {
     output.out(USAGE);

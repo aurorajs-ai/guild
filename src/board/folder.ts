@@ -1,6 +1,15 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import {
+  appendFileSync,
+  existsSync,
+  linkSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { parse } from 'yaml';
 import { findProject, repositoryOf } from '../profile/find.js';
 import { parseProfile } from '../profile/parse.js';
@@ -12,6 +21,10 @@ export interface BoardFolder {
   branch: string;
   /** File that a process has while it uses the folder. */
   lock: string;
+  /** File that exists while the folder can have a change that is not finished. */
+  busy: string;
+  /** File where Git keeps the rules that belong only to this machine. */
+  exclude: string;
 }
 
 /** Settings of Backlog.md in the root of a project. */
@@ -31,24 +44,55 @@ export function boardFolder(folder: string): BoardFolder {
 
   const { main } = repositoryOf(folder);
   const common = git(main, 'rev-parse', '--path-format=absolute', '--git-common-dir').trim();
-  return { path: join(main, '.guild', 'board'), branch, lock: join(common, 'guild-board.lock') };
+  return {
+    path: join(main, '.guild', 'board'),
+    branch,
+    lock: join(common, 'guild-board.lock'),
+    busy: join(common, 'guild-board.busy'),
+    exclude: join(common, 'info', 'exclude'),
+  };
 }
 
-/** Creates the folder when it is absent and moves it to the last commit of the remote, which it returns. */
+/**
+ * Creates the folder when it is absent and moves it to the last commit of the remote, which it returns. From
+ * here until `finish`, what is in the folder belongs to the command.
+ */
 export function refresh(board: BoardFolder): string {
-  const { path, branch } = board;
+  const { path, branch, busy, exclude } = board;
   const main = join(path, '..', '..');
-  if (existsSync(path)) {
-    const left = pendingFiles(path);
-    if (left.length > 0) {
-      throw new Error(`${path} has changes that are not shared: ${left.join(', ')}. Share or remove them first`);
-    }
-  }
+  // The folder had nothing of a person when the command that was interrupted began.
+  if (existsSync(busy)) rmSync(path, { recursive: true, force: true, maxRetries: 5 });
+
+  const exists = existsSync(path);
+  if (exists) checkFolder(path);
   const commit = fetch(main, branch);
-  // `--force` accepts a folder that somebody deleted without telling Git.
-  if (!existsSync(path)) git(main, 'worktree', 'add', '--quiet', '--force', '--detach', path, commit);
-  else git(path, 'reset', '--quiet', '--hard', commit);
+  if (exists) checkCommits(path, commit);
+
+  writeFileSync(busy, '');
+  if (exists) {
+    git(path, 'reset', '--quiet', '--hard', commit);
+  } else {
+    hide(exclude);
+    // Twice, it accepts a folder that was deleted without telling Git, also while it was being created.
+    git(main, 'worktree', 'add', '--quiet', '--force', '--force', '--detach', path, commit);
+  }
   return commit;
+}
+
+/** Leaves the folder as the remote is. If it fails, the next command creates the folder again. */
+export function finish({ path, branch, busy }: BoardFolder): void {
+  git(path, 'reset', '--quiet', '--hard', `refs/remotes/origin/${branch}`);
+  git(path, 'clean', '--quiet', '-d', '-x', '--force');
+  rmSync(busy, { force: true });
+}
+
+/** A branch of the developer can be older than the rule that Guild adds to `.gitignore`. */
+function hide(exclude: string): void {
+  const rule = '/.guild/board/';
+  const current = existsSync(exclude) ? readFileSync(exclude, 'utf8') : '';
+  if (current.split(/\r?\n/).includes(rule)) return;
+  mkdirSync(dirname(exclude), { recursive: true });
+  appendFileSync(exclude, `${current === '' || current.endsWith('\n') ? '' : '\n'}${rule}\n`);
 }
 
 /** Brings the main branch of the remote and returns its commit. */
@@ -64,7 +108,7 @@ export function fetch(folder: string, branch: string): string {
   return git(folder, 'rev-parse', tracking).trim();
 }
 
-/** The files of the board that Git must share: the configuration and the folder of the tasks. */
+/** The files of the board that exist: the configuration and the folder of the tasks. */
 export function boardFiles(path: string): string[] {
   if (existsSync(join(path, CONFIG))) {
     const { backlog_directory: own } = (parse(readFileSync(join(path, CONFIG), 'utf8')) ?? {}) as {
@@ -72,11 +116,7 @@ export function boardFiles(path: string): string[] {
     };
     if (typeof own === 'string' && existsSync(join(path, own))) return [CONFIG, own];
   }
-  const files = [CONFIG, 'backlog', '.backlog'].filter((name) => existsSync(join(path, name)));
-  if (files.length === 0) {
-    throw new Error('The main branch has no board. Run "guild init" and merge its files');
-  }
-  return files;
+  return [CONFIG, 'backlog', '.backlog'].filter((name) => existsSync(join(path, name)));
 }
 
 /** Runs an action while no other process of this machine uses the folder. */
@@ -92,28 +132,48 @@ export function withLock<T>({ lock }: BoardFolder, action: () => T): T {
   try {
     return action();
   } finally {
-    rmSync(lock, { force: true });
+    if (ownerOf(lock) === process.pid) rmSync(lock, { force: true });
   }
 }
 
 function take(lock: string): boolean {
+  const own = `${lock}.${process.pid}`;
   try {
-    writeFileSync(lock, String(process.pid), { flag: 'wx' });
+    // The lock appears with its number already written, so nobody finds it empty.
+    writeFileSync(own, String(process.pid));
+    linkSync(own, lock);
     return true;
   } catch (error) {
     const { code } = error as NodeJS.ErrnoException;
     // Windows reports a file that another process is deleting as one without permission.
     if (code !== 'EEXIST' && code !== 'EPERM') throw error;
+  } finally {
+    rmSync(own, { force: true });
   }
-  let owner: string;
-  try {
-    owner = readFileSync(lock, 'utf8');
-  } catch {
-    return false;
-  }
-  // The other process can be writing its number.
-  if (owner !== '' && !isAlive(Number(owner))) rmSync(lock, { force: true });
+  const owner = ownerOf(lock);
+  if (owner !== undefined && !isAlive(owner)) removeStale(lock, own);
   return false;
+}
+
+/** Two processes can find the same lock of a dead one, and only one of them can move it. */
+function removeStale(lock: string, own: string): void {
+  try {
+    renameSync(lock, own);
+  } catch {
+    return;
+  }
+  const owner = ownerOf(own);
+  // Another process took it between the reading and the move, so it goes back.
+  if (owner !== undefined && isAlive(owner)) linkSync(own, lock);
+  rmSync(own, { force: true });
+}
+
+function ownerOf(lock: string): number | undefined {
+  try {
+    return Number(readFileSync(lock, 'utf8'));
+  } catch {
+    return undefined;
+  }
 }
 
 function isAlive(pid: number): boolean {
@@ -125,20 +185,33 @@ function isAlive(pid: number): boolean {
   }
 }
 
-function pendingFiles(path: string): string[] {
+function checkFolder(path: string): void {
   // In a folder that is not a worktree, Git would act on the main checkout.
   const root = existsSync(join(path, '.git')) ? repositoryOf(path).current : undefined;
   if (root === undefined || relative(root, path) !== '') {
     throw new Error(`${path} is the folder of Guild for the board, and it has something else. Move it away`);
   }
-  return changedFiles(git(path, 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=all'));
-}
-
-function changedFiles(status: string): string[] {
-  return status
+  // Outside of the board only new files count: Git can show others as changed because of their line endings.
+  const board = boardFiles(path);
+  const left = git(path, 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=all')
     .split('\0')
     .filter((line) => line !== '')
-    .map((line) => line.slice(3));
+    .map((line) => ({ isNew: line.startsWith('??'), file: line.slice(3) }))
+    .filter(({ isNew, file }) => isNew || board.some((each) => file === each || file.startsWith(`${each}/`)))
+    .map(({ file }) => file);
+  if (left.length > 0) {
+    throw new Error(`${path} has changes that are not shared: ${left.join(', ')}. Move them away first`);
+  }
+}
+
+function checkCommits(path: string, commit: string): void {
+  const branch = git(path, 'branch', '--show-current').trim();
+  const own = git(path, 'rev-list', '--max-count=1', 'HEAD', `^${commit}`).trim();
+  if (branch === '' && own === '') return;
+  throw new Error(
+    `${path} has commits or a branch of somebody, and Guild would lose them. Keep what you need in another ` +
+      'place and delete that folder',
+  );
 }
 
 /** Runs Git without the hooks of the project, which are for its code, and without questions. */

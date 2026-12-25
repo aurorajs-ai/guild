@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -280,6 +280,137 @@ describe('guild board run', { timeout: 60_000 }, () => {
     expect(board(ana, ['task', 'list', '--plain']).out).toContain('One');
   });
 
+  it('shares the first task of a board whose folder is not in Git yet', () => {
+    git(ana, 'rm', '--quiet', '-r', 'backlog');
+    write(join(ana, 'backlog.config.yml'), CONFIG.replace('"backlog"\n', '"planning"\n'));
+    commitAll(ana);
+    git(ana, 'push', '--quiet', 'origin', 'main');
+
+    expect(board(ana, ['task', 'create', 'One']).code).toBe(0);
+
+    expect(git(remote, 'ls-tree', '-r', '--name-only', 'main')).toContain('planning/tasks/t-1 - One.md');
+  });
+
+  it('uses the board that a project already has in .backlog', () => {
+    git(ana, 'rm', '--quiet', '-r', 'backlog', 'backlog.config.yml');
+    write(join(ana, '.backlog/config.yml'), CONFIG.replace(/backlog_directory.*\n/, ''));
+    commitAll(ana);
+    git(ana, 'push', '--quiet', 'origin', 'main');
+
+    expect(board(ana, ['task', 'create', 'One']).code).toBe(0);
+
+    expect(git(remote, 'ls-tree', '-r', '--name-only', 'main')).toContain('.backlog/tasks/t-1 - One.md');
+  });
+
+  it.each(['main checkout', 'linked worktree'])('ignores the variables that Git gives to a hook in a %s', (place) => {
+    let clone = ana;
+    if (place === 'linked worktree') {
+      clone = join(ana, '.claude/worktrees/one');
+      git(ana, 'worktree', 'add', '--quiet', '-b', 'one', clone);
+    }
+    write(join(clone, 'private.js'), 'private\n');
+    commitAll(clone);
+    write(join(clone, 'app.js'), 'unfinished\n');
+    const state = (): string => git(clone, 'rev-parse', 'HEAD') + git(clone, 'status', '--porcelain');
+    const before = state();
+    const gitDir = git(clone, 'rev-parse', '--absolute-git-dir').trim();
+
+    const { status, stderr } = spawnSync(process.execPath, [bin, 'board', 'run', 'task', 'create', 'One'], {
+      cwd: clone,
+      encoding: 'utf8',
+      env: { ...process.env, GIT_DIR: gitDir, GIT_INDEX_FILE: join(gitDir, 'index'), BACKLOG_CWD: clone },
+    });
+
+    expect(status, stderr).toBe(0);
+    expect(shared()).toEqual(['t-1 - One.md']);
+    expect(git(remote, 'ls-tree', '--name-only', 'main')).not.toContain('private.js');
+    expect(state()).toBe(before);
+  });
+
+  it('continues after a command that was interrupted', () => {
+    board(ana, ['task', 'create', 'One']);
+    const place = join(ana, '.guild/board');
+    const gitDir = git(place, 'rev-parse', '--absolute-git-dir').trim();
+    const stopped: typeof backlog = (args, folder) => {
+      backlog(args, folder);
+      // A process that is killed leaves everything as it is.
+      writeFileSync(join(gitDir, 'index.lock'), '');
+      throw new Error('killed');
+    };
+
+    expect(() => board(ana, ['task', 'create', 'Two'], stopped)).toThrow();
+
+    expect(board(ana, ['task', 'create', 'Three']).code).toBe(0);
+    expect(shared()).toEqual(['t-1 - One.md', 't-2 - Three.md']);
+  });
+
+  it('does not lose the commits that somebody made in the folder', () => {
+    board(ana, ['task', 'list']);
+    const place = join(ana, '.guild/board');
+    git(place, 'switch', '--quiet', '--create', 'feature');
+    commitAll(place);
+    const mine = git(ana, 'rev-parse', 'feature');
+
+    expect(() => board(ana, ['task', 'list'])).toThrow(/commits/);
+
+    expect(git(ana, 'rev-parse', 'feature')).toBe(mine);
+  });
+
+  it('says that it is not known when the connection ends during the push', () => {
+    const program: typeof backlog = (args, place) => {
+      const result = backlog(args, place);
+      git(ana, 'remote', 'set-url', 'origin', join(folder, 'missing.git'));
+      return result;
+    };
+
+    expect(() => board(ana, ['task', 'create', 'One'], program)).toThrow(/not known[^]*before you repeat/);
+  });
+
+  it('accepts a repository with files that Git always shows as changed', () => {
+    git(ana, 'config', 'core.autocrlf', 'false');
+    write(join(ana, 'win.txt'), 'one\r\n');
+    commitAll(ana);
+    write(join(ana, '.gitattributes'), '*.txt text\n');
+    git(ana, 'add', '.gitattributes');
+    git(ana, 'commit', '--quiet', '-m', 'attributes');
+    git(ana, 'push', '--quiet', 'origin', 'main');
+
+    board(ana, ['task', 'list']);
+
+    expect(board(ana, ['task', 'create', 'One']).code).toBe(0);
+    expect(git(remote, 'show', '--name-only', '--format=', 'main').trim()).toBe('backlog/tasks/t-1 - One.md');
+  });
+
+  it('does not share the tags of the developer', () => {
+    git(ana, 'tag', '-a', 'private', '-m', 'x');
+    git(ana, 'config', 'push.followTags', 'true');
+
+    board(ana, ['task', 'create', 'One']);
+
+    expect(git(remote, 'tag')).toBe('');
+  });
+
+  it('makes one commit when Backlog.md makes its own', () => {
+    write(join(ana, 'backlog.config.yml'), CONFIG.replace('auto_commit: false', 'auto_commit: true'));
+    commitAll(ana);
+    git(ana, 'push', '--quiet', 'origin', 'main');
+    writeFileSync(join(ana, '.git/hooks/pre-commit'), '#!/bin/sh\nexit 1\n');
+    chmodSync(join(ana, '.git/hooks/pre-commit'), 0o755);
+
+    expect(board(ana, ['task', 'create', 'One']).code).toBe(0);
+
+    expect(commits()).toEqual(['chore(board): add t-1 - One [skip ci]', 'state', 'state']);
+  });
+
+  it('hides its folder from Git also in a branch without the rule', () => {
+    git(ana, 'rm', '--quiet', '.gitignore');
+    commitAll(ana);
+
+    board(ana, ['task', 'list']);
+
+    expect(git(ana, 'status', '--porcelain')).toBe('');
+  });
+
   it('says that a project with several repositories has no board yet', () => {
     write(join(ana, '.guild/profile.yaml'), `${PROFILE}  - { id: back, path: back, branch: main }\n`);
 
@@ -294,7 +425,7 @@ describe('guild board run', { timeout: 60_000 }, () => {
     expect(() => board(ana, ['task', 'list'])).toThrow(/no board/);
   });
 
-  it.each(['board', 'browser', 'init'])('does not run "%s", which is not a change of a task', (name) => {
+  it.each(['board', 'browser', 'init', '--project'])('does not run "%s", which is not a change of a task', (name) => {
     expect(() => board(ana, [name])).toThrow(name);
   });
 });
