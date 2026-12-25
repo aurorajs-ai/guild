@@ -60,6 +60,7 @@ describe('guild check', () => {
       repositories: [{ id: 'front', ready: true }],
       tools: [],
       missing: [],
+      board: { problems: [], notes: [] },
       developer: { known: false },
       team: ['ana', 'luis'],
     });

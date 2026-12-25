@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { CONFIG, newSettings, settingsIn, supportsBoard } from '../board/settings.js';
 import { findProject, repositoryOf } from '../profile/find.js';
 import { missingValues, valueAt, type MissingValue } from '../profile/missing.js';
 import { parseProfile, type Profile } from '../profile/parse.js';
@@ -23,6 +24,8 @@ export interface InitReport {
   installed: string[];
   notCloned: string[];
   missing: MissingValue[];
+  /** Whether it created the board. */
+  board: boolean;
 }
 
 /** Installs Guild in a project, or completes an installation and keeps its recorded answers. */
@@ -43,8 +46,19 @@ export async function init(folder: string, { answers, prompter }: InitOptions): 
   const profile = parseProfile(text);
   checkStructure(profile);
   const { changes, ...report } = installation(root, profile);
-  applyChanges(root, text === recorded ? changes : [{ path, content: text }, ...changes]);
-  return { ...report, missing: missingValues(profile) };
+  if (text !== recorded) changes.unshift({ path, content: text });
+  // The project owns its settings, so they are written only once.
+  const board = supportsBoard(profile) && !hasBoard(root);
+  if (board) {
+    changes.push({ path: join(root, CONFIG), content: newSettings(profile.project?.name ?? '') });
+  }
+  applyChanges(root, changes);
+  return { ...report, missing: missingValues(profile), board };
+}
+
+/** Backlog.md also accepts a folder without settings. */
+function hasBoard(root: string): boolean {
+  return settingsIn(root) !== undefined || ['backlog', '.backlog'].some((name) => existsSync(join(root, name)));
 }
 
 /** Adds to the recorded profile the answers that it does not have. */

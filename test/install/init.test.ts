@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { backlog } from '../../src/board/run.js';
 import { init, type Prompter } from '../../src/install/init.js';
 import { update } from '../../src/install/update.js';
 import { findProject } from '../../src/profile/find.js';
@@ -74,6 +76,49 @@ describe('guild init with an answers file', () => {
     }
     expect(existsSync(join(shop, '.guild/link.yaml'))).toBe(false);
     expect(report.installed).toEqual(['.']);
+  });
+
+  it('creates the board of a project with one repository', async () => {
+    const report = await answers(ONE.replace('name: shop,', `name: 'Ana''s "shop"',`));
+
+    const settings = parse(read(shop, 'backlog.config.yml')) as Record<string, unknown>;
+    expect(settings).toMatchObject({
+      project_name: 'Ana\'s "shop"',
+      statuses: ['To Do', 'Queued', 'In Progress', 'Blocked', 'Done'],
+      auto_commit: false,
+      check_active_branches: false,
+    });
+    expect(report.board).toBe(true);
+    expect(backlog(['task', 'create', 'One', '--plain'], shop).out).toContain('T-1');
+    // Backlog.md would change settings of an earlier version by itself.
+    expect(parse(read(shop, 'backlog.config.yml'))).toEqual(settings);
+  });
+
+  it('keeps the board after a second run', async () => {
+    await answers(ONE);
+    write(join(shop, 'backlog.config.yml'), 'statuses: [Mine]\n');
+
+    const report = await init(shop, {});
+
+    expect(read(shop, 'backlog.config.yml')).toBe('statuses: [Mine]\n');
+    expect(report.board).toBe(false);
+  });
+
+  it.each(['backlog', '.backlog'])('keeps the board that a project already has in %s', async (place) => {
+    write(join(shop, place, 'config.yml'), 'task_prefix: "shop"\n');
+
+    const report = await answers(ONE);
+
+    expect(existsSync(join(shop, 'backlog.config.yml'))).toBe(false);
+    expect(report.board).toBe(false);
+  });
+
+  it('creates no board when the code is in other repositories', async () => {
+    repository(join(shop, 'back'));
+
+    await answers(ONE.replace('path: .,', 'path: back,'));
+
+    expect(existsSync(join(shop, 'backlog.config.yml'))).toBe(false);
   });
 
   it('installs Guild in the coordination repository and in each code repository', async () => {

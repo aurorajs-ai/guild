@@ -4,6 +4,7 @@ import { runOnBoard } from './board/run.js';
 import { check } from './check/check.js';
 import { setDeveloper } from './check/identity.js';
 import { reportText, sessionStartMessage } from './check/report.js';
+import { runGitHub } from './github.js';
 import { init } from './install/init.js';
 import { readText } from './install/read-text.js';
 import { terminal } from './install/terminal.js';
@@ -103,7 +104,7 @@ async function runInit(args: string[], { out }: Output): Promise<void> {
     values.answers === undefined ? undefined : readText(resolve(values.answers));
   const interactive = process.stdin.isTTY && process.stdout.isTTY;
 
-  const { installed, notCloned, missing } = await init(process.cwd(), {
+  const { installed, notCloned, missing, board } = await init(process.cwd(), {
     ...(answers !== undefined && { answers }),
     ...(interactive && { prompter: terminal }),
   });
@@ -111,6 +112,12 @@ async function runInit(args: string[], { out }: Output): Promise<void> {
   out(`Guild ${packageVersion()} is installed in: ${installed.join(', ')}\n`);
   for (const id of notCloned) {
     out(`${id} is not cloned. Clone it at its path and run "guild init" again.\n`);
+  }
+  if (board) {
+    out(
+      '\nThe board is created. The team needs to push to the main branch without a pull request. GitHub Actions does ' +
+        'not run for a change of the tasks, but another service that reacts to a push must ignore "[skip ci]".\n',
+    );
   }
   if (missing.length > 0) {
     out(`\nMissing data:\n`);
@@ -131,7 +138,7 @@ async function runCheck(args: string[], { out }: Output): Promise<number> {
     args,
     options: { repo: { type: 'string' }, json: { type: 'boolean' } },
   });
-  const readiness = await check(process.cwd(), values.repo);
+  const readiness = await check(process.cwd(), values.repo, runGitHub);
   out(values.json ? `${JSON.stringify(readiness, null, 2)}\n` : reportText(readiness));
   return readiness.ready ? 0 : 1;
 }

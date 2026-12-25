@@ -5,7 +5,6 @@ import { programOf } from '../package.js';
 import {
   boardFiles,
   boardFolder,
-  CONFIG,
   fetch,
   finish,
   git,
@@ -13,6 +12,7 @@ import {
   withLock,
   type BoardFolder,
 } from './folder.js';
+import { CONFIG } from './settings.js';
 
 export interface Result {
   code: number;

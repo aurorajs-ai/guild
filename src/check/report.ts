@@ -1,7 +1,7 @@
 import type { Readiness } from './check.js';
 
 /** Writes the result of `guild check` for a person. */
-export function reportText({ repositories, tools, missing, developer, team }: Readiness): string {
+export function reportText({ repositories, tools, missing, board, developer, team }: Readiness): string {
   const lines: string[] = [];
   if (tools.length > 0) {
     lines.push('Tools:');
@@ -17,6 +17,14 @@ export function reportText({ repositories, tools, missing, developer, team }: Re
       lines.push(`  ${key}: ${meaning}`, `    ${owner ? `@${owner}: ` : ''}${command}`);
     }
     lines.push('');
+  }
+  if (board.problems.length > 0 || board.notes.length > 0) {
+    lines.push('Board:');
+    for (const { message, command } of board.problems) {
+      lines.push(`  ${message}`);
+      if (command) lines.push(`    ${command}`);
+    }
+    lines.push(...board.notes.map((note) => `  ${note}`), '');
   }
   lines.push('Developer:', ...identityLines(developer, team).map((line) => `  ${line}`), '');
   lines.push('Repositories:');
@@ -36,6 +44,9 @@ export function sessionStartMessage(readiness: Readiness): string | undefined {
   }
   if (lines.length > 0) lines.unshift('Guild could not check all its tools:');
 
+  for (const { message, command } of readiness.board.problems) {
+    lines.push(`Guild: ${message}${command ? `: ${command}` : ''}`);
+  }
   if (missing.length > 0) {
     const count = missing.length;
     lines.push(
