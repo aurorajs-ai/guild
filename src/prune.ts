@@ -1,13 +1,10 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import type { Output } from './cli.js';
+import { reason, runGitHub, runProgram, type GitHub } from './github.js';
 import { pathInside } from './install/installation.js';
 import { findProject, repositoryOf } from './profile/find.js';
 import { parseProfile } from './profile/parse.js';
-
-/** Runs `gh` in a folder and returns its output. */
-type GitHub = (args: readonly string[], folder: string) => string;
 
 export interface PruneOptions {
   /** Removes what the list says; without it nothing changes. */
@@ -240,30 +237,4 @@ const lines = (text: string): string[] => text.split(/\r?\n/).filter((line) => l
 
 function git(folder: string, ...args: string[]): string {
   return runProgram('git', args, folder).trim();
-}
-
-function runGitHub(args: readonly string[], folder: string): string {
-  try {
-    return runProgram('gh', args, folder);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      throw new Error('gh is not installed, and it says which pull requests were merged', { cause: error });
-    }
-    throw new Error(`GitHub could not be read: ${reason(error)}`, { cause: error });
-  }
-}
-
-function runProgram(program: string, args: readonly string[], folder: string): string {
-  return execFileSync(program, args, {
-    cwd: folder,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-}
-
-/** What a program wrote about its failure says more than the message of Node. */
-function reason(error: unknown): string {
-  const { stderr, message } = error as Error & { stderr?: string };
-  return stderr?.trim() || message;
 }

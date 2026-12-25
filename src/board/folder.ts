@@ -13,6 +13,7 @@ import { dirname, join, relative } from 'node:path';
 import { parse } from 'yaml';
 import { findProject, repositoryOf } from '../profile/find.js';
 import { parseProfile } from '../profile/parse.js';
+import { CONFIG, supportsBoard } from './settings.js';
 
 /** The folder of Guild that always has the main branch of the remote. */
 export interface BoardFolder {
@@ -27,19 +28,16 @@ export interface BoardFolder {
   exclude: string;
 }
 
-/** Settings of Backlog.md in the root of a project. */
-export const CONFIG = 'backlog.config.yml';
-
 const LOCK_WAIT = 60_000;
 
 /** Finds the folder of the board of a project, from any of its checkouts. It does not create it. */
 export function boardFolder(folder: string): BoardFolder {
   const { profile: file, repo } = findProject(folder);
-  const { repos } = parseProfile(readFileSync(file, 'utf8'));
-  if (repo !== undefined || (repos?.length ?? 0) > 1) {
-    throw new Error('The board is not available yet in a project with several repositories');
+  const profile = parseProfile(readFileSync(file, 'utf8'));
+  if (repo !== undefined || !supportsBoard(profile)) {
+    throw new Error('The board is not available yet in a project whose code is in other repositories');
   }
-  const branch = repos?.[0]?.branch;
+  const branch = profile.repos?.[0]?.branch;
   if (!branch) throw new Error(`The profile does not say the main branch of the repository. See ${file}`);
 
   const { main } = repositoryOf(folder);
@@ -137,7 +135,7 @@ export function fetch(folder: string, branch: string): string {
 /** The files of the board that exist: the configuration and the folder of the tasks. */
 export function boardFiles(path: string): string[] {
   if (existsSync(join(path, CONFIG))) {
-    const { backlog_directory: own } = (parse(readFileSync(join(path, CONFIG), 'utf8')) ?? {}) as {
+    const { backlog_directory: own } = (parse(readFileSync(join(path, CONFIG), 'utf8'), { uniqueKeys: false }) ?? {}) as {
       backlog_directory?: unknown;
     };
     if (typeof own === 'string' && existsSync(join(path, own))) return [CONFIG, own];

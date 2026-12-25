@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { CONFIG, newSettings, settingsHere, settingsInMain, supportsBoard } from '../board/settings.js';
 import { findProject, repositoryOf } from '../profile/find.js';
 import { missingValues, valueAt, type MissingValue } from '../profile/missing.js';
 import { parseProfile, type Profile } from '../profile/parse.js';
@@ -23,6 +24,8 @@ export interface InitReport {
   installed: string[];
   notCloned: string[];
   missing: MissingValue[];
+  /** Whether it created the board. */
+  board: boolean;
 }
 
 /** Installs Guild in a project, or completes an installation and keeps its recorded answers. */
@@ -43,8 +46,14 @@ export async function init(folder: string, { answers, prompter }: InitOptions): 
   const profile = parseProfile(text);
   checkStructure(profile);
   const { changes, ...report } = installation(root, profile);
-  applyChanges(root, text === recorded ? changes : [{ path, content: text }, ...changes]);
-  return { ...report, missing: missingValues(profile) };
+  if (text !== recorded) changes.unshift({ path, content: text });
+  // The project owns its settings, so they are written only once. An older branch can lack them.
+  const board = supportsBoard(profile) && !settingsHere(root) && !settingsInMain(root, profile);
+  if (board) {
+    changes.push({ path: join(root, CONFIG), content: newSettings(profile.project?.name ?? '') });
+  }
+  applyChanges(root, changes);
+  return { ...report, missing: missingValues(profile), board };
 }
 
 /** Adds to the recorded profile the answers that it does not have. */

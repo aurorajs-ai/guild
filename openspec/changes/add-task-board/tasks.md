@@ -5,9 +5,9 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 1. Shared changes
 
-- [ ] 1.1 Measure on the three systems the folder without a branch, and in a private GitHub repository the push with `[skip ci]`; verify that `manual-checks.md` holds each result and correct the design if one fails
-- [ ] 1.2 Add `guild board run`; verify with tests on the three systems, with real Git repositories: a checkout with unfinished work, two tasks at the same time, the same task at the same time, two processes of one machine, no connection, a refused push, Git hooks of the project, and text with spaces, quotes and several lines
-- [ ] 1.3 Answer in a project with several repositories that the board is not available; verify with a test
+- [x] 1.1 Measure on the three systems the folder without a branch, and in a private GitHub repository the push with `[skip ci]`; verify that `manual-checks.md` holds each result and correct the design if one fails
+- [x] 1.2 Add `guild board run`; verify with tests on the three systems, with real Git repositories: a checkout with unfinished work, two tasks at the same time, the same task at the same time, two processes of one machine, no connection, a refused push, Git hooks of the project, and text with spaces, quotes and several lines
+- [x] 1.3 Answer in a project with several repositories that the board is not available; verify with a test
 
 ## 2. Installation and check
 

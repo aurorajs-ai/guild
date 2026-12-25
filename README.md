@@ -34,6 +34,9 @@ of the project are not installed.
 `guild init` asks for the name of the project, the team, its lead and the code repositories. Then it
 lists the data that is still missing. Commit the files that it wrote.
 
+In a project with one repository it also creates [the board](#board), in `backlog.config.yml`. If the project already
+has a Backlog.md board, Guild does not change it.
+
 ### Several repositories
 
 Run `guild init` in the coordination repository, the one that holds the profile, with the code
@@ -160,7 +163,12 @@ Guild runs its fixed version of Backlog.md on the last version of `origin`, and 
 main branch in the same command. It works in `.guild/board/`, a folder that Git ignores, so your branch and your files
 stay as they are. If the change cannot be shared, it is not made.
 
-The team must be able to push to the main branch without a pull request. The commits have `[skip ci]`, so GitHub
+`guild init` creates the board, and its settings must be in the main branch before the first task. An existing board
+needs the statuses To Do, Queued, In Progress, Blocked and Done, with Done as the last one: `guild check` says which
+ones are missing.
+
+The team must be able to push to the main branch without a pull request, and `guild check` says when GitHub reports it
+as protected. The commits have `[skip ci]`, so GitHub
 Actions does not run for them, and they do not run the Git hooks of the project.
 
 ## Update
@@ -181,6 +189,7 @@ repository and commit the changes.
 | `.guild/manifest.json`, `.guild/method.md`, `.guild/bootstrap.mjs`, `.guild/status-line.mjs` | Guild |
 | `.claude/skills/guild-*` | Guild |
 | `.guild/profile.yaml`, `.guild/link.yaml` | Your project |
+| `backlog.config.yml`, `backlog/` | Your project |
 | `.guild/local.yaml` | Each developer; Git ignores it |
 | `.guild/board/` | Guild; Git ignores it |
 

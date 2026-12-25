@@ -457,7 +457,13 @@ describe('guild board run', { timeout: 60_000 }, () => {
   it('says that a project with several repositories has no board yet', () => {
     write(join(ana, '.guild/profile.yaml'), `${PROFILE}  - { id: back, path: back, branch: main }\n`);
 
-    expect(() => board(ana, ['task', 'list'])).toThrow(/several repositories/);
+    expect(() => board(ana, ['task', 'list'])).toThrow(/other repositories/);
+  });
+
+  it('says that a project whose only repository is another one has no board yet', () => {
+    write(join(ana, '.guild/profile.yaml'), PROFILE.replace('path: .,', 'path: back,'));
+
+    expect(() => board(ana, ['task', 'list'])).toThrow(/other repositories/);
   });
 
   it('says how to create the board when the main branch has none', () => {
