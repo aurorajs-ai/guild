@@ -68,6 +68,14 @@ another could delete an answer. It prints that the task changed, and Claude read
 There is one remaining risk: Claude can read a task, another person can change it, and Claude can replace the text
 minutes later. In a meeting one person writes, so it is accepted until somebody meets it.
 
+The folder belongs to Guild while a command runs, and a file says so. If the process is killed, the next command finds that
+file and creates the folder again, so nobody repairs it by hand. What was left there is kept in another place, because it
+can be of a person. Without that file, a change or a commit that somebody
+left in the folder stops the command.
+
+If the connection ends during the push, Guild cannot know whether the change was shared. It says that, because a
+second attempt could create the task twice.
+
 The commit and the push skip the Git hooks of the project, because only task files change, and carry `[skip ci]`, so
 that GitHub Actions does not run for them.
 

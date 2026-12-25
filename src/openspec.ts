@@ -1,17 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { PACKAGE_FOLDER } from './package.js';
-
-const OPENSPEC = '@fission-ai/openspec';
+import { programOf } from './package.js';
 
 /** Runs the OpenSpec version that Guild fixes and returns its exit code. */
 export function runOpenSpec(args: readonly string[], folder: string): number {
   const [first, second] = args.filter((arg) => !arg.startsWith('-'));
   const created = first === 'new' && second === 'change' ? prepareRepository(folder) : undefined;
 
-  const { error, status } = spawnSync(process.execPath, [openSpecProgram(), ...args], {
+  const program = programOf('@fission-ai/openspec', 'openspec', 'OpenSpec');
+  const { error, status } = spawnSync(process.execPath, [program, ...args], {
     cwd: folder,
     env: {
       ...process.env,
@@ -27,19 +25,6 @@ export function runOpenSpec(args: readonly string[], folder: string): number {
   if (error) throw error;
   // A signal has no code.
   return status ?? 1;
-}
-
-/** The package does not export its program, so its `package.json` says where it is. */
-function openSpecProgram(): string {
-  const folders = createRequire(join(PACKAGE_FOLDER, 'package.json')).resolve.paths(OPENSPEC) ?? [];
-  const found = folders
-    .map((folder) => join(folder, OPENSPEC))
-    .find((folder) => existsSync(join(folder, 'package.json')));
-  if (!found) throw new Error('OpenSpec is not installed. Install the packages of this repository');
-  const { bin } = JSON.parse(readFileSync(join(found, 'package.json'), 'utf8')) as {
-    bin: { openspec: string };
-  };
-  return join(found, bin.openspec);
 }
 
 /**

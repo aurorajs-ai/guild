@@ -146,6 +146,23 @@ A branch stays when it has other commits, changes that are not in a commit, anot
 merged pull request, or when it is in use. A branch that receives pull requests or was merged more than once, such as
 `develop`, also stays. Files that Git ignores, such as `.env`, are removed with their worktree, and the list names them.
 
+## Board
+
+The tasks of a project with one repository are [Backlog.md](https://github.com/MrLesk/Backlog.md) files in its main
+branch. To read or change them from any branch:
+
+```sh
+npx --no guild board run task list --plain
+npx --no guild board run task create "Filter orders" -d "Only the orders that are not paid"
+```
+
+Guild runs its fixed version of Backlog.md on the last version of `origin`, and commits and pushes the change to the
+main branch in the same command. It works in `.guild/board/`, a folder that Git ignores, so your branch and your files
+stay as they are. If the change cannot be shared, it is not made.
+
+The team must be able to push to the main branch without a pull request. The commits have `[skip ci]`, so GitHub
+Actions does not run for them, and they do not run the Git hooks of the project.
+
 ## Update
 
 Install the new version in the repository that holds the profile, and run:
@@ -165,6 +182,7 @@ repository and commit the changes.
 | `.claude/skills/guild-*` | Guild |
 | `.guild/profile.yaml`, `.guild/link.yaml` | Your project |
 | `.guild/local.yaml` | Each developer; Git ignores it |
+| `.guild/board/` | Guild; Git ignores it |
 
 In `package.json`, `.gitignore`, `CLAUDE.md` and `.claude/settings.json` Guild changes only its own
 entries. If your project already has a status line, Guild keeps it. These files must be UTF-8: Guild stops
