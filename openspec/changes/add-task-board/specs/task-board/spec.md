@@ -1,0 +1,73 @@
+## Purpose
+
+Keeps the tasks of a project where the whole team and its agents can read them, and shares each change without
+disturbing the work of anybody.
+
+## ADDED Requirements
+
+### Requirement: Tasks in the main branch
+The tasks SHALL be Backlog.md files in the main branch of the repository, open and finished ones, with the statuses
+To Do, Queued, In Progress, Blocked and Done.
+
+#### Scenario: Decision of a finished task
+- **WHEN** a person asks about something that was agreed in a finished task
+- **THEN** Claude finds it among the files of the project
+
+### Requirement: A change is shared when it is made
+`guild board run` SHALL run a command of Backlog.md on the last version of the remote main branch and share its
+result in the same operation. If it cannot be shared, the change MUST NOT remain as if it had been made.
+
+#### Scenario: Another clone
+- **WHEN** Ana assigns a task and Luis refreshes the board
+- **THEN** Luis sees the assignee
+
+#### Scenario: Without a connection
+- **WHEN** the remote cannot be reached
+- **THEN** the command changes nothing, says why and ends with an error code
+
+#### Scenario: Protected main branch
+- **WHEN** the remote refuses the push because the branch is protected
+- **THEN** the command changes nothing and says which permission is needed
+
+### Requirement: The work of the developer is not touched
+A change of the board MUST NOT change the branch, the files or the commits of any checkout of the developer, and
+MUST NOT share any of them.
+
+#### Scenario: Unfinished work
+- **WHEN** the main checkout is on a task branch with uncommitted changes and a task is edited
+- **THEN** the change reaches the main branch and the checkout stays as it was
+
+### Requirement: One number for each task
+Two shared tasks MUST NOT have the same number. When two people create a task at the same time, the one that is
+shared later SHALL receive another number before anybody sees it.
+
+#### Scenario: Two tasks at the same time
+- **WHEN** Ana and Luis create a task from the same version of the board
+- **THEN** both tasks are shared with different numbers and the first one keeps its own
+
+### Requirement: No text is lost
+When the task that a command edits changed in the remote during the operation, Guild SHALL NOT overwrite it.
+
+#### Scenario: Same task at the same time
+- **WHEN** two people edit the same task and the second push is refused
+- **THEN** the second command says that the task changed, and the first change stays
+
+### Requirement: Web board
+`guild board` SHALL open the web board of Backlog.md with the last version, from any branch, and share what is
+edited there while it is open. When it closes, it SHALL say whether something was not shared.
+
+#### Scenario: Task assigned in the web board
+- **WHEN** a person assigns a task in the web board
+- **THEN** the change reaches the main branch without another command
+
+#### Scenario: Edit that meets another one
+- **WHEN** a web edit meets another version of the same task
+- **THEN** the version of the team stays, the other one is kept in a file and the person is told where it is
+
+### Requirement: One repository
+In a project with several repositories, `guild board` SHALL say that the board is not available there yet, and the
+method SHALL work without tasks.
+
+#### Scenario: Several repositories
+- **WHEN** a person asks for a medium change in a project with `back` and `front`
+- **THEN** Claude does it without a task and does not fail
