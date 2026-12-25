@@ -27,8 +27,20 @@ beforeEach(() => {
   asked = 0;
 });
 
-// On Windows, the program of a remote that does not answer keeps the folder until it ends.
-afterEach(() => rmSync(folder, { recursive: true, force: true, maxRetries: 8, retryDelay: 1000 }), 60_000);
+// On Windows, the program of a remote that does not answer keeps the folder until it ends, and `maxRetries` does
+// not wait for it.
+afterEach(async () => {
+  const limit = Date.now() + 30_000;
+  for (;;) {
+    try {
+      rmSync(folder, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if (Date.now() > limit) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+}, 40_000);
 
 const add = (part: string): void => void (text += part);
 const output = { out: add, err: add };
