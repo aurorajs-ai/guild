@@ -1,6 +1,7 @@
 # Aurora Guild: vision and decisions
 
-Status: agreed in the exploration of 2026-12-22. Change 1 of the roadmap is built; the rest is not.
+Status: agreed in the exploration of 2026-12-22. Changes 1 and 2 of the roadmap are
+built; the rest is not.
 
 ## Goal
 
@@ -69,17 +70,19 @@ links. Tests run on the three systems.
 
 ## Defaults not explicitly confirmed
 
-- An In Progress task with no activity for three working days moves to Blocked. The profile can change
-  the period. Activity is a task edit, a commit on its branch or movement in its pull request.
-- A task moves to Done when Guild detects, at session start or with `guild sync`, that its pull
+- An In Progress task with no activity for three working days moves to Blocked. Not built with the board: the daily
+  meeting shows those tasks. The profile can change the period. Activity is a task edit, a commit on its branch or
+  movement in its pull request.
+- A task moves to Done when Guild detects, at session start or with `guild board sync`, that its pull
   request was merged.
 
 ## Roadmap
 
 1. **Foundation**: `guild init`, `/guild-setup`, profile, `guild check`, `guild update`.
 2. **Working method**: triage, TDD, reviews and a record in each pull request.
-3. **Project knowledge**: business rules and processes.
-4. **Board**: statuses, several developers, one or more repositories.
+3. **Board**: statuses, several developers, functional questions settled before the work starts. One repository
+   at first; several when a project needs it.
+4. **Project knowledge**: business rules and processes.
 5. **Dispatcher**: queue, worktrees, agent runs and automatic start on the three systems.
 
 Changes 1 to 4 are tried in a real project before change 5 is finished.

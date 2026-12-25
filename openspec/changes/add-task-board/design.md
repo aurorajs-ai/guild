@@ -1,0 +1,144 @@
+# Design
+
+## Context
+
+See `proposal.md` for the motivation. The owner chose the main branch for the tasks, over a branch of their own, so
+that an agent finds them without instructions. None of the projects that will use Guild protects its main branch,
+and all of them start with one repository.
+
+Measured on macOS with Backlog.md 2.0.5, local remotes and two clones of a project:
+
+- Two clones that create a task without sharing get the same number. Git joins both files without a conflict, and
+  then the list of Backlog.md ends with an error and that number cannot be read or edited.
+- Backlog.md fetches before it gives a number, so a task that was already pushed is never repeated.
+- `backlog doctor --fix` can change the number of the task that was already shared, instead of the new one.
+- Real sessions found a decision written in a finished task: 2 of 2 with the tasks in the main branch, and 1 of 2 with
+  the tasks in another branch and no instruction.
+- A prototype of decision 1 created and edited tasks in `main` while the main checkout was on a task branch with
+  uncommitted changes, which stayed as they were. With a push of another clone in the middle, the second attempt
+  gave the next free number.
+
+- With the terminal board open in that folder, a task that another clone shared appeared less than a second after the
+  folder was refreshed.
+
+Not measured: GitHub, Windows and Linux, and an edit made in the terminal or web board.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- What the team agrees is visible to everybody a moment later.
+- A change of the board never touches the branch or the files that a developer is working on.
+- No agreed text is lost when two people write.
+
+**Non-Goals:**
+
+- Working without a connection. A change that cannot be shared is not made.
+- Replacing Backlog.md. Its commands, its format and its web board are used as they are.
+
+## Decisions
+
+### 1. A folder of Guild that always has the main branch
+
+`.guild/board/` is a Git worktree without a branch, at the last commit of the remote main branch. Guild creates it when
+it is first needed, and Git ignores it. Every reading and writing of the board happens there.
+
+The method works in a branch of the main checkout, so that checkout is rarely on the main branch. Writing there, as
+Catalyst does, would stop the board most of the day or would mix it with unfinished work.
+
+The other checkouts also have the task files, as they were when their branch was created. They serve to find past
+decisions. The current state is always in `.guild/board/`, and nobody edits the copies, so a task branch never
+carries a change of the board and its merge has no conflict there.
+
+### 2. One change is one operation: refresh, run, share
+
+`guild board run <arguments>` runs the fixed Backlog.md with those arguments:
+
+1. Take the lock of the folder, so that two sessions of one machine do not mix.
+2. Share what an open board left there, then move to the last commit of the remote.
+3. Run Backlog.md.
+4. Commit only the files of the board and push to the main branch.
+5. If the push is refused because the remote moved, discard this commit, refresh and run the command again, three
+   times at most.
+
+Running it again is what gives a new number to a new task, and nobody has seen the first one. When the refresh of
+step 5 brings another version of a task that the command edits, Guild does not run it again: a text that replaces
+another could delete an answer. It prints that the task changed, and Claude reads it and decides.
+
+There is one remaining risk: Claude can read a task, another person can change it, and Claude can replace the text
+minutes later. In a meeting one person writes, so it is accepted until somebody meets it.
+
+The commit and the push skip the Git hooks of the project, because only task files change, and carry `[skip ci]`, so
+that GitHub Actions does not run for them.
+
+### 3. The board is edited through commands, never as files
+
+Claude reads the files directly and writes with `guild board run`. The command keeps the format of Backlog.md and always
+shares.
+
+### 4. What a task contains
+
+| Data | Where |
+|---|---|
+| What is wanted, for whom and what was agreed | Description |
+| How to know that it is right | Acceptance criteria |
+| Functional questions | Section `Open questions` of the description, and label `open-questions` |
+| Size | Label `size:minor`, `size:medium` or `size:complex` |
+| Assignee | `@id`, with the identifiers of `team` in the profile |
+| Why it is blocked | A comment |
+| Pull request | A reference |
+
+An answer moves from the questions to the agreed text, with the person and the date. The label is what the web board can
+filter, and what a program can read. Labels are in English for that reason; the text is in the language of the
+project.
+
+Only functional questions block: those whose answer changes what the product does for its users. The technical ones
+belong to the person who builds the task.
+
+### 5. Starting is a command
+
+`guild board start <task>` checks and changes in one operation: it refuses a task with the label `open-questions`, a
+finished one, and one of another person unless `--take` is given. Then it sets In Progress and the assignee. This
+is the only rule that a program enforces, because it needs no judgment.
+
+### 6. How a merge is detected
+
+The branch of a task is `task/<id>`, such as `task/t-12`. `guild board sync` asks GitHub for the merged pull requests
+of the branches of the tasks in progress. A merge counts only if it is later than the last start of the task, whose
+date Backlog.md keeps, so a task that somebody starts again is not closed by its old pull request.
+
+It runs when a session starts and after a merge that Claude does. At the start of a session it has a time limit: if
+GitHub does not answer, the session continues and says that the board may be old.
+
+### 7. An open board stays current and shares
+
+`guild board` opens the terminal board of the fixed Backlog.md in the folder, and `guild board --web` the web one. While
+it is open, Guild refreshes the folder and shares each edit a few seconds after it is made, with the same lock. The
+terminal is the default because the owner works with it, through `claude-workspace`: that program only has to start
+`guild board` in its lower pane, and it receives the right folder and the fixed version instead of a global one.
+
+An edit made in a board cannot be run again, so if it meets another version of the same task, Guild keeps the
+version of the team, saves the other one in a file outside Git and says where it is. If a new task has a number
+that was just taken, Guild changes the number of the one that was not shared.
+
+### 8. The meeting is a skill
+
+`guild-daily` leads the order of the meeting: tasks in progress and blocked, tasks with open questions, tasks
+without an assignee. One person shares the screen and speaks for the team. Each answer is written when it is given,
+so an interrupted meeting loses nothing. `guild-task` prepares, starts and blocks a task outside the meeting.
+
+`method.md` stays within its 80 lines and only says when to use each skill.
+
+### 9. Existing boards
+
+`guild init` creates the configuration when the project has no board. An existing one keeps its folder, its prefix and
+its tasks. `guild check` reports the statuses that are missing and does not change them.
+
+## Risks / Trade-offs
+
+- **The main branch becomes protected** → the push is refused, nothing is written and the message says what is
+  needed. `guild check` reads from GitHub whether the branch is protected.
+- **More commits in the main branch** → they have a fixed prefix, so the history can be filtered.
+- **Services other than GitHub Actions that react to a push** → each project configures them. `guild init` says so.
+- **Old copies in the checkouts** → the context of the session and the skills name the current folder.
+- **Claude decides which questions are functional** → checked with real sessions; the person can add or remove one.
