@@ -58,16 +58,22 @@ export function sessionContext(
     '"missing" names the values without an answer and who must give it.' +
     (board
       ? ' "board" has the folder with the current tasks and those that the developer has in progress; the copies of ' +
-        'the tasks in other folders are old, and "old" says why the current ones can also be.'
+        'the tasks in other folders are old, and "old" says why the current ones can also be. Tell the developer what ' +
+        '"notice" says.'
       : '') +
     '\n\n' +
     stringify(values, { lineWidth: 0 });
   // The bootstrap writes an empty line between both texts.
   if (`${message}\n\n${text}`.length <= LIMIT) return text;
+  // The method needs the values of the profile more than the list, which Claude can read in the folder.
+  if (board?.inProgress) {
+    const { inProgress: _, ...rest } = board;
+    return sessionContext(folder, developer, { message, board: rest });
+  }
   return (
     'The values of the Guild profile of this project are too long to appear here, and none is shown. ' +
     `The method needs them before any change. They are in ${file}` +
     (only ? `, and this repository is "${only}".` : '.') +
-    (board ? ` The current tasks are in ${board.tasks}.` : '')
+    (board?.tasks ? ` The current tasks are in ${board.tasks}.` : '')
   );
 }

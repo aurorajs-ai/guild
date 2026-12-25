@@ -8,6 +8,7 @@ import {
   fetch,
   finish,
   git,
+  runGit,
   refresh,
   withLock,
   type BoardFolder,
@@ -54,17 +55,17 @@ export interface ChangeOptions {
   output: Output;
   /** The action reads the tasks each time, so it can run again although another person changed the same one. */
   rereads?: boolean;
-  /** Longest wait for the remote and for another session, in milliseconds. */
-  timeout?: number;
+  /** Moment when it stops waiting for the remote and for another session, in milliseconds. */
+  deadline?: number;
 }
 
 /** Runs an action on the last version of the board and shares what it changed. Returns its exit code. */
 export function changeBoard(
   folder: string,
   action: (place: string) => Result,
-  { output, rereads = false, timeout }: ChangeOptions,
+  { output, rereads = false, deadline }: ChangeOptions,
 ): number {
-  const board: BoardFolder = { ...boardFolder(folder), ...(timeout && { timeout }) };
+  const board: BoardFolder = { ...boardFolder(folder), ...(deadline !== undefined && { deadline }) };
   return withLock(board, () => {
     for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
       const base = refresh(board, output.err);
@@ -100,7 +101,7 @@ export function changeBoard(
 }
 
 /** Commits and pushes the change of a command. Returns false when it must run again on a newer version. */
-function share({ path, branch }: BoardFolder, base: string, rereads: boolean): boolean {
+function share({ path, branch, deadline }: BoardFolder, base: string, rereads: boolean): boolean {
   // Backlog.md can make its own commits, and one change is one commit.
   git(path, 'reset', '--quiet', '--soft', base);
   git(path, 'add', '--all', '--', ...boardFiles(path));
@@ -111,7 +112,7 @@ function share({ path, branch }: BoardFolder, base: string, rereads: boolean): b
   const commit = git(path, 'rev-parse', 'HEAD').trim();
   let reason: Error;
   try {
-    git(path, 'push', '--quiet', '--no-follow-tags', 'origin', `HEAD:refs/heads/${branch}`);
+    runGit(path, ['push', '--quiet', '--no-follow-tags', 'origin', `HEAD:refs/heads/${branch}`], deadline);
     return true;
   } catch (error) {
     reason = error as Error;
@@ -119,7 +120,7 @@ function share({ path, branch }: BoardFolder, base: string, rereads: boolean): b
 
   let remote: string;
   try {
-    remote = fetch(path, branch);
+    remote = fetch(path, branch, deadline);
   } catch (error) {
     throw new Error(
       'The connection ended, so it is not known whether the change was shared. Look at the board before you ' +

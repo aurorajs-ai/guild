@@ -21,29 +21,29 @@ export function tasksFolder(place: string): string | undefined {
   return boardFiles(place)
     .map((name) => join(place, name))
     .filter((path) => statSync(path).isDirectory())
-    .map((path) => join(path, 'tasks'))[0];
+    .map((path) => join(path, 'tasks'))
+    // A folder with the other name can be code of the project.
+    .sort((one, other) => Number(existsSync(other)) - Number(existsSync(one)))[0];
 }
 
-/** Reads the tasks of a checkout. A file that is not a task is ignored, as Backlog.md does. */
+/** Reads the tasks of a checkout. What is not a task is ignored, so it does not hide the others. */
 export function tasksIn(place: string): Task[] {
   const folder = tasksFolder(place);
   if (!folder || !existsSync(folder)) return [];
   return readdirSync(folder)
-    .filter((name) => name.endsWith('.md'))
+    .filter((name) => name.endsWith('.md') && statSync(join(folder, name)).isFile())
     .flatMap((name) => taskIn(join(folder, name)) ?? []);
 }
 
 function taskIn(file: string): Task | undefined {
   const [, header] = /^\uFEFF?---\r?\n([^]*?)\r?\n---/.exec(readFileSync(file, 'utf8')) ?? [];
-  let values: Record<string, unknown> | null;
-  try {
-    values = parse(header ?? '') as Record<string, unknown> | null;
-  } catch {
-    return undefined;
-  }
+  const values = header === undefined ? undefined : valuesOf(header);
   if (values?.id === undefined) return undefined;
-  const history = (values.workflow_history ?? []) as { at?: string; status?: string }[];
-  const started = history.filter(({ status }) => isStatus(status, 'In Progress')).at(-1)?.at;
+  const history = (Array.isArray(values.workflow_history) ? values.workflow_history : []) as ({
+    at?: string;
+    status?: string;
+  } | null)[];
+  const started = history.filter((entry) => isStatus(entry?.status, 'In Progress')).at(-1)?.at;
   return {
     id: String(values.id),
     title: String(values.title ?? ''),
@@ -55,22 +55,38 @@ function taskIn(file: string): Task | undefined {
   };
 }
 
+function valuesOf(header: string): Record<string, unknown> | undefined {
+  // Backlog.md accepts a name without quotes, which is not valid YAML.
+  const quoted = header.replace(/(?<=^assignee:.*|^\s*- *)(?<!['"\w])@[\w.-]+/gm, '"$&"');
+  for (const text of [header, quoted]) {
+    try {
+      const values: unknown = parse(text, { uniqueKeys: false });
+      if (values !== null && typeof values === 'object') return values as Record<string, unknown>;
+    } catch {
+      // The other text can be valid.
+    }
+  }
+  return undefined;
+}
+
 const textsOf = (value: unknown): string[] => (Array.isArray(value) ? value : value ? [value] : []).map(String);
 
 /** Finds a task by its identifier, in any case, or only by its number. */
 export function findTask(tasks: readonly Task[], name: string): Task {
-  const wanted = name.toLowerCase();
+  // A project can write its numbers with zeros before them.
+  const plain = (id: string): string => id.toLowerCase().replace(/(^|-)0+(?=\d)/, '$1');
+  const wanted = plain(name);
   const found = tasks.find(({ id }) => {
-    const own = id.toLowerCase();
+    const own = plain(id);
     return own === wanted || own.slice(own.lastIndexOf('-') + 1) === wanted;
   });
-  if (!found) throw new Error(`There is no task ${name} on the board`);
+  if (!found) throw new Error(`There is no task ${name} on the board that Guild can read`);
   return found;
 }
 
 /** Backlog.md does not distinguish the case of a status. */
 export function isStatus(status: string | undefined, name: string): boolean {
-  return status?.toLowerCase() === name.toLowerCase();
+  return typeof status === 'string' && status.toLowerCase() === name.toLowerCase();
 }
 
 /** Branch where the work of a task goes. */
