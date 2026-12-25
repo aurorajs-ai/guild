@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 
 // On Windows, the program of a remote that does not answer keeps the folder until it ends.
-afterEach(() => rmSync(folder, { recursive: true, force: true, maxRetries: 15 }), 30_000);
+afterEach(() => rmSync(folder, { recursive: true, force: true, maxRetries: 8, retryDelay: 1000 }), 60_000);
 
 const add = (part: string): void => void (text += part);
 const output = { out: add, err: add };
@@ -256,15 +256,6 @@ describe('guild board sync', { timeout: 60_000 }, () => {
     expect(text).toContain('TASK-1');
   });
 
-  it('ends a task whose assignee has no quotes, which Backlog.md accepts', () => {
-    share('backlog/tasks/t-1 - One.md', '---\nid: T-1\ntitle: One\nstatus: In Progress\nassignee: [@ana, @luis]\n---\n');
-    pulls = [PULL];
-
-    sync();
-
-    expect(task('t-1')).toMatch(/^status: Done$/m);
-  });
-
   it('works in a project that keeps its board in .backlog and has code in backlog', () => {
     git(luis, 'mv', 'backlog', '.backlog');
     git(luis, 'rm', '--quiet', 'backlog.config.yml');
@@ -400,6 +391,12 @@ describe('the board at session start', { timeout: 60_000 }, () => {
 
     expect(session()).toMatchObject({ inProgress: [{ id: 'T-1', title: 'One' }] });
     expect(session()?.old).toBeUndefined();
+  });
+
+  it('reads an assignee without quotes, which Backlog.md accepts', () => {
+    share('backlog/tasks/t-1 - One.md', '---\nid: T-1\ntitle: One\nstatus: In Progress\nassignee: [@luis, @ana]\n---\n');
+
+    expect(session()).toMatchObject({ inProgress: [{ id: 'T-1', title: 'One' }] });
   });
 
   it('keeps the last known version after an interrupted command without connection', () => {
