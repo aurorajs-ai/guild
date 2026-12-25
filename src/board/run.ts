@@ -50,7 +50,7 @@ export function runOnBoard(
   const board = boardFolder(folder);
   return withLock(board, () => {
     for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-      const base = refresh(board);
+      const base = refresh(board, output.err);
       let result: Result;
       let shared: boolean;
       try {

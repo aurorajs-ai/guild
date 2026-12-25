@@ -253,14 +253,57 @@ describe('guild board run', { timeout: 60_000 }, () => {
     expect(commits()).toEqual(['state']);
   });
 
-  it('does not lose a change that somebody left in the folder', () => {
+  it.each([
+    ['a task', 'backlog/tasks/t-1 - One.md', false],
+    ['a file of the code', 'app.js', false],
+    ['a new file', 'notes.md', false],
+    ['a new file that is in the index', 'notes.md', true],
+  ])('does not lose a change that somebody left in the folder: %s', (_, file, staged) => {
+    write(join(ana, 'backlog.config.yml'), CONFIG.replace('"backlog"\n', '"./backlog/"\n'));
+    commitAll(ana);
+    git(ana, 'push', '--quiet', 'origin', 'main');
     board(ana, ['task', 'create', 'One']);
-    const file = join(ana, '.guild/board/backlog/tasks/t-1 - One.md');
-    write(file, `${read(file)}by hand\n`);
+    const place = join(ana, '.guild/board');
+    write(join(place, file), 'by hand\n');
+    if (staged) git(place, 'add', file);
 
-    expect(() => board(ana, ['task', 'create', 'Two'])).toThrow(/t-1 - One/);
+    expect(() => board(ana, ['task', 'list'])).toThrow(file);
 
-    expect(read(file)).toContain('by hand');
+    expect(read(place, file)).toBe('by hand\n');
+  });
+
+  it('keeps the files that Git ignores in the folder', () => {
+    write(join(ana, '.gitignore'), '/.guild/board/\n*.log\n');
+    commitAll(ana);
+    git(ana, 'push', '--quiet', 'origin', 'main');
+    board(ana, ['task', 'list']);
+    write(join(ana, '.guild/board/my.log'), 'mine');
+
+    board(ana, ['task', 'create', 'One']);
+
+    expect(read(ana, '.guild/board/my.log')).toBe('mine');
+  });
+
+  it('keeps what is in the folder after an interruption, in another place', () => {
+    board(ana, ['task', 'list']);
+    writeFileSync(join(ana, '.git/guild-board.busy'), '');
+    write(join(ana, '.guild/board/notes.md'), 'mine');
+
+    const { code, err } = board(ana, ['task', 'create', 'One']);
+
+    expect(code).toBe(0);
+    const [kept = ''] = readdirSync(join(ana, '.git')).filter((name) => name.startsWith('guild-board.interrupted'));
+    expect(read(ana, '.git', kept, 'notes.md')).toBe('mine');
+    expect(err).toContain(kept);
+  });
+
+  it('refuses a folder that is not its own also after an interruption', () => {
+    writeFileSync(join(ana, '.git/guild-board.busy'), '');
+    write(join(ana, '.guild/board/notes.txt'), 'mine');
+
+    expect(() => board(ana, ['task', 'list'])).toThrow(/Move it away/);
+
+    expect(read(ana, '.guild/board/notes.txt')).toBe('mine');
   });
 
   it('never uses the main checkout as the folder of the board', () => {

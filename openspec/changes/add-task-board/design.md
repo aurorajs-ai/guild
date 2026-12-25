@@ -69,7 +69,8 @@ There is one remaining risk: Claude can read a task, another person can change i
 minutes later. In a meeting one person writes, so it is accepted until somebody meets it.
 
 The folder belongs to Guild while a command runs, and a file says so. If the process is killed, the next command finds that
-file and creates the folder again, so nobody repairs it by hand. Without that file, a change or a commit that somebody
+file and creates the folder again, so nobody repairs it by hand. What was left there is kept in another place, because it
+can be of a person. Without that file, a change or a commit that somebody
 left in the folder stops the command.
 
 If the connection ends during the push, Guild cannot know whether the change was shared. It says that, because a
