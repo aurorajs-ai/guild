@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 
 /** Runs `gh` in a folder and returns its output. */
-export type GitHub = (args: readonly string[], folder: string) => string;
+export type GitHub = (args: readonly string[], folder: string, timeout?: number) => string;
 
 /** With a limit, in milliseconds, it does not wait for a host that does not answer. */
 export function runGitHub(args: readonly string[], folder: string, timeout?: number): string {

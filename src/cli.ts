@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { runOnBoard } from './board/run.js';
+import { boardForSession, startTask, syncTasks } from './board/state.js';
 import { check } from './check/check.js';
-import { setDeveloper } from './check/identity.js';
+import { developerOf, setDeveloper, type Developer } from './check/identity.js';
 import { reportText, sessionStartMessage } from './check/report.js';
 import { runGitHub } from './github.js';
 import { init } from './install/init.js';
@@ -11,6 +13,8 @@ import { terminal } from './install/terminal.js';
 import { update } from './install/update.js';
 import { runOpenSpec } from './openspec.js';
 import { packageVersion } from './package.js';
+import { findProject } from './profile/find.js';
+import { parseProfile } from './profile/parse.js';
 import { prune } from './prune.js';
 import { sessionContext } from './session-context.js';
 import { answer, next, postpone, skip, verify } from './setup/interview.js';
@@ -32,7 +36,10 @@ Commands:
     skip <key> <reason>           Record that a repository has no such command
     verify <key> [<command>]      Run a command in its repository and record it if it starts
   openspec <arguments>  Run the OpenSpec version that Guild fixes
-  board run <arguments>  Run Backlog.md on the tasks of the main branch and share the change
+  board      Work with the tasks, which are in the main branch. Each change is shared
+    run <arguments>           Run Backlog.md
+    start <task> [--take]     Put a task in progress for you; --take, also if it is of another person
+    sync                      Bring the changes and end the tasks whose pull request was merged
   prune      List the branches and worktrees of this repository whose pull request was merged
     --yes             Remove them, with their remote branches, and update the main branch
 
@@ -198,9 +205,30 @@ async function runProfile([action = '', ...args]: string[], output: Output): Pro
   output.out(`${key} is recorded.\n`);
 }
 
-function runBoard([action, ...args]: string[], output: Output): number {
-  if (action !== 'run') throw new Error('Usage: guild board run <arguments of Backlog.md>');
-  return runOnBoard(args, process.cwd(), { output });
+function runBoard([action, ...args]: string[], output: Output): number | void {
+  const folder = process.cwd();
+  if (action === 'run') return runOnBoard(args, folder, { output });
+  if (action === 'start') {
+    const { values, positionals } = parseArgs({
+      args,
+      options: { take: { type: 'boolean' } },
+      allowPositionals: true,
+    });
+    const [name] = positionals;
+    if (name === undefined || positionals.length > 1) throw new Error('Usage: guild board start <task> [--take]');
+    const developer = developerIn(folder);
+    return startTask(name, folder, { developer, take: values.take === true, output });
+  }
+  if (action === 'sync') {
+    parseArgs({ args, options: {} });
+    return syncTasks(folder, { output });
+  }
+  throw new Error('Usage: guild board run <arguments of Backlog.md> | start <task> [--take] | sync');
+}
+
+function developerIn(folder: string): Developer {
+  const { team } = parseProfile(readFileSync(findProject(folder).profile, 'utf8'));
+  return developerOf(folder, (team ?? []).map(({ id }) => id));
 }
 
 function runPrune(args: string[], output: Output): number {
@@ -212,6 +240,7 @@ async function runSessionStart(args: string[], { out }: Output): Promise<void> {
   parseArgs({ args, options: {} });
   const readiness = await check(process.cwd());
   const message = sessionStartMessage(readiness);
-  const context = sessionContext(process.cwd(), readiness.developer, message);
+  const board = boardForSession(process.cwd(), { developer: readiness.developer });
+  const context = sessionContext(process.cwd(), readiness.developer, { message, board });
   out(`${JSON.stringify({ message, context })}\n`);
 }

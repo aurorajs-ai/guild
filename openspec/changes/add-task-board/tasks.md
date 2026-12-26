@@ -11,8 +11,8 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 2. Installation and check
 
-- [ ] 2.1 Create the board in `guild init` and ignore the folder of Guild; verify with tests a project without a board, one with a board in another folder and a second run without changes
-- [ ] 2.2 Check the board and the protection of the main branch in `guild check`; verify with tests each problem, and a machine without `gh`
+- [x] 2.1 Create the board in `guild init` and ignore the folder of Guild; verify with tests a project without a board, one with a board in another folder and a second run without changes
+- [x] 2.2 Check the board and the protection of the main branch in `guild check`; verify with tests each problem, and a machine without `gh`
 
 ## 3. State of a task
 

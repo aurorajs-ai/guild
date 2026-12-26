@@ -116,7 +116,10 @@ of the branches of the tasks in progress. A merge counts only if it is later tha
 date Backlog.md keeps, so a task that somebody starts again is not closed by its old pull request.
 
 It runs when a session starts and after a merge that Claude does. At the start of a session it has a time limit: if
-GitHub does not answer, the session continues and says that the board may be old.
+GitHub does not answer, the session continues and says that the board may be old. The limit is for the whole
+operation, not for each step.
+
+Only a pull request from a branch of the repository counts: anybody can give the name of a task to a branch of a fork.
 
 ### 7. An open board stays current and shares
 

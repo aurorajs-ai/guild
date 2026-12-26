@@ -163,6 +163,19 @@ Guild runs its fixed version of Backlog.md on the last version of `origin`, and 
 main branch in the same command. It works in `.guild/board/`, a folder that Git ignores, so your branch and your files
 stay as they are. If the change cannot be shared, it is not made.
 
+To start a task, and to end those whose pull request was merged:
+
+```sh
+npx --no guild board start T-12
+npx --no guild board sync
+```
+
+`start` puts the task in progress for you, and its branch must be `task/t-12`. It refuses a finished task and one with
+the label `open-questions`. If the task is of another person, it asks for `--take`. `sync` moves a task to Done when
+GitHub says that the pull request of its branch was merged to the main branch after the last start. A pull request
+from a fork does not count. It also runs when
+a session starts, and then Claude receives the folder of the current tasks and the ones that you have in progress.
+
 `guild init` creates the board, and its settings must be in the main branch before the first task. An existing board
 needs the statuses To Do, Queued, In Progress, Blocked and Done, with Done as the last one: `guild check` says which
 ones are missing.

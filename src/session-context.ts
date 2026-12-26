@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stringify } from 'yaml';
+import type { SessionBoard } from './board/state.js';
 import type { Developer } from './check/identity.js';
 import { pathInside } from './install/installation.js';
 import { findProject, repositoryOf } from './profile/find.js';
@@ -17,7 +18,11 @@ const GIVEN = /^(project\.language|triage\..+|architecture\.needsApproval|securi
  * Writes the values of the profile that the method uses, for a session in this folder. The keys are those of
  * the profile. `message` is the text that Claude receives before them, and counts for the limit.
  */
-export function sessionContext(folder: string, developer: Developer, message = ''): string {
+export function sessionContext(
+  folder: string,
+  developer: Developer,
+  { message = '', board }: { message?: string; board?: SessionBoard | undefined } = {},
+): string {
   const { root, profile: file, repo: only } = findProject(folder);
   const { current } = repositoryOf(folder);
   const profile = parseProfile(readFileSync(file, 'utf8'));
@@ -43,19 +48,32 @@ export function sessionContext(folder: string, developer: Developer, message = '
     security: { surface: profile.security?.surface ?? null },
     developer: developer.known ? developer.id : null,
     repos: (profile.repos ?? []).filter(isGiven).map(describe),
+    ...(board && { board }),
     missing: missingValues(profile)
       .filter(({ key, repo }) => GIVEN.test(key) && (!repo || isGiven({ id: repo })))
       .map(({ key, owner }) => ({ key, owner: owner ?? null })),
   };
   const text =
     `Values of the Guild profile of this project, from ${file}. An empty list means that there are none, and ` +
-    '"missing" names the values without an answer and who must give it:\n\n' +
+    '"missing" names the values without an answer and who must give it.' +
+    (board
+      ? ' "board" has the folder with the current tasks and those that the developer has in progress; the copies of ' +
+        'the tasks in other folders are old, and "old" says why the current ones can also be. Tell the developer what ' +
+        '"notice" says.'
+      : '') +
+    '\n\n' +
     stringify(values, { lineWidth: 0 });
   // The bootstrap writes an empty line between both texts.
   if (`${message}\n\n${text}`.length <= LIMIT) return text;
+  // The method needs the values of the profile more than the list, which Claude can read in the folder.
+  if (board?.inProgress) {
+    const { inProgress: _, ...rest } = board;
+    return sessionContext(folder, developer, { message, board: rest });
+  }
   return (
     'The values of the Guild profile of this project are too long to appear here, and none is shown. ' +
     `The method needs them before any change. They are in ${file}` +
-    (only ? `, and this repository is "${only}".` : '.')
+    (only ? `, and this repository is "${only}".` : '.') +
+    (board?.tasks ? ` The current tasks are in ${board.tasks}.` : '')
   );
 }
