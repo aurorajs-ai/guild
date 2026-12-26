@@ -5,13 +5,15 @@ import {
   linkSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { findProject, repositoryOf } from '../profile/find.js';
+import { pathInside } from '../install/installation.js';
 import { parseProfile } from '../profile/parse.js';
 import { CONFIG, settingsHere, supportsBoard } from './settings.js';
 
@@ -60,7 +62,10 @@ export function boardFolder(folder: string): BoardFolder {
 export function refresh(board: BoardFolder, warn: (text: string) => void): string {
   const { path, branch, busy, exclude } = board;
   const main = join(path, '..', '..');
-  if (existsSync(path)) checkPlace(path);
+  if (existsSync(path)) {
+    checkPlace(path);
+    if (!repair(main, path)) throw new Error(`Git does not know ${path}, the folder of Guild. Move it away`);
+  }
   const interrupted = existsSync(busy) && existsSync(path);
   if (existsSync(path) && !interrupted) checkFiles(path);
   // Without a connection, the folder stays as the last known version.
@@ -73,7 +78,7 @@ export function refresh(board: BoardFolder, warn: (text: string) => void): strin
   if (exists) {
     git(path, 'reset', '--quiet', '--hard', commit);
   } else {
-    hide(exclude);
+    hide(exclude, '/.guild/board/');
     // Twice, it accepts a folder that was deleted without telling Git, also while it was being created.
     git(main, 'worktree', 'add', '--quiet', '--force', '--force', '--detach', path, commit);
   }
@@ -114,8 +119,7 @@ function putAside({ path, busy }: BoardFolder, warn: (text: string) => void): vo
 }
 
 /** A branch of the developer can be older than the rule that Guild adds to `.gitignore`. */
-function hide(exclude: string): void {
-  const rule = '/.guild/board/';
+export function hide(exclude: string, rule: string): void {
   const current = existsSync(exclude) ? readFileSync(exclude, 'utf8') : '';
   if (current.split(/\r?\n/).includes(rule)) return;
   mkdirSync(dirname(exclude), { recursive: true });
@@ -135,22 +139,68 @@ export function fetch(folder: string, branch: string, deadline?: number): string
   return git(folder, 'rev-parse', tracking).trim();
 }
 
+/** The folder of the tasks that the settings in the root name. */
+export function tasksFolderIn(settings: string): string | undefined {
+  const values = parse(settings, { uniqueKeys: false }) as { backlog_directory?: unknown } | null;
+  const own = values?.backlog_directory;
+  if (own === undefined || own === null) return undefined;
+  const inside = typeof own === 'string' && own !== '' ? pathInside(own) : undefined;
+  if (inside === undefined || inside === '.') {
+    throw new Error(`backlog_directory of ${CONFIG} must be a folder inside the project, and it is "${own}"`);
+  }
+  return inside;
+}
+
+/** The commit or the tree of a reference, or undefined when it does not exist. */
+export function revisionOf(folder: string, reference: string): string | undefined {
+  try {
+    return git(folder, 'rev-parse', '--verify', '--quiet', reference).trim();
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Git writes absolute paths in a worktree. After the clone moves they are wrong, and in a copy of the clone they
+ * are those of the other one. Returns whether the folder belongs to this clone.
+ */
+export function repair(main: string, path: string): boolean {
+  const belongs = (): boolean =>
+    // Without its own data, Git would act on the checkout around the folder.
+    placeOf(path, '--show-toplevel') === realpathSync.native(path) &&
+    placeOf(path, '--git-common-dir') === placeOf(main, '--git-common-dir') &&
+    revisionOf(path, 'HEAD') !== undefined;
+  if (belongs()) return true;
+  try {
+    git(main, 'worktree', 'repair', path);
+  } catch {
+    // Git has no data of that worktree.
+  }
+  return belongs();
+}
+
+function placeOf(folder: string, which: string): string | undefined {
+  try {
+    // The same folder can have two names, such as the short ones of Windows.
+    return realpathSync.native(git(folder, 'rev-parse', '--path-format=absolute', which).trim());
+  } catch {
+    return undefined;
+  }
+}
+
 /** The files of the board that exist: the configuration and the folder of the tasks. */
 export function boardFiles(path: string): string[] {
-  if (existsSync(join(path, CONFIG))) {
-    const { backlog_directory: own } = (parse(readFileSync(join(path, CONFIG), 'utf8'), { uniqueKeys: false }) ?? {}) as {
-      backlog_directory?: unknown;
-    };
-    if (typeof own === 'string' && existsSync(join(path, own))) return [CONFIG, own];
-  }
+  const file = join(path, CONFIG);
+  const own = existsSync(file) ? tasksFolderIn(readFileSync(file, 'utf8')) : undefined;
+  if (own !== undefined && existsSync(join(path, own))) return [CONFIG, own];
   // Without that file, the folder with the settings is the board, and the other one can be code of the project.
-  const own = settingsHere(path)?.file.split('/')[0];
-  const names = own === undefined || own === CONFIG ? ['backlog', '.backlog'] : [own];
+  const place = settingsHere(path)?.file.split('/')[0];
+  const names = place === undefined || place === CONFIG ? ['backlog', '.backlog'] : [place];
   return [CONFIG, ...names].filter((name) => existsSync(join(path, name)));
 }
 
 /** Runs an action while no other process of this machine uses the folder. */
-export function withLock<T>({ lock, deadline }: BoardFolder, action: () => T): T {
+export function withLock<T>({ lock, deadline }: Pick<BoardFolder, 'lock' | 'deadline'>, action: () => T): T {
   const limit = deadline ?? Date.now() + LOCK_WAIT;
   while (!take(lock)) {
     if (Date.now() > limit) {
@@ -222,8 +272,7 @@ function isAlive(pid: number): boolean {
 
 /** In a folder that is not a worktree, Git would act on the main checkout. */
 function checkPlace(path: string): void {
-  const root = existsSync(join(path, '.git')) ? repositoryOf(path).current : undefined;
-  if (root !== undefined && relative(root, path) === '') return;
+  if (existsSync(join(path, '.git'))) return;
   throw new Error(`${path} is the folder of Guild for the board, and it has something else. Move it away`);
 }
 
@@ -261,19 +310,29 @@ export function timeLeft(deadline: number): number {
 }
 
 /** Runs Git without the hooks of the project, which are for its code, and without questions. */
-export function git(folder: string, ...args: string[]): string {
-  return runGit(folder, args);
+export function git(folder: string, ...args: [GitOptions, ...string[]] | string[]): string {
+  const [first, ...others] = args;
+  if (typeof first === 'object') return runGit(folder, others as string[], undefined, first);
+  return runGit(folder, args as string[]);
+}
+
+export interface GitOptions {
+  /** File that Git uses in place of the index of the folder. */
+  index?: string;
+  input?: string;
 }
 
 /** Runs Git until a moment, for the commands that wait for the remote. */
-export function runGit(folder: string, args: readonly string[], deadline?: number): string {
+export function runGit(folder: string, args: readonly string[], deadline?: number, { index, input }: GitOptions = {}): string {
   try {
     return execFileSync('git', ['-c', `core.hooksPath=${join(folder, '.git', 'no-hooks')}`, ...args], {
       cwd: folder,
       encoding: 'utf8',
-      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...(index && { GIT_INDEX_FILE: index }) },
+      input,
+      maxBuffer: 64 * 1024 * 1024,
       timeout: deadline === undefined ? undefined : timeLeft(deadline),
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
     });
   } catch (error) {
     const { stderr } = error as { stderr?: string };

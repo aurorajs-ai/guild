@@ -123,14 +123,25 @@ Only a pull request from a branch of the repository counts: anybody can give the
 
 ### 7. An open board stays current and shares
 
-`guild board` opens the terminal board of the fixed Backlog.md in the folder, and `guild board --web` the web one. While
-it is open, Guild refreshes the folder and shares each edit a few seconds after it is made, with the same lock. The
-terminal is the default because the owner works with it, through `claude-workspace`: that program only has to start
-`guild board` in its lower pane, and it receives the right folder and the fixed version instead of a global one.
+`guild board` opens the terminal board of the fixed Backlog.md, and `guild board --web` the web one. The terminal is
+the default because the owner works with it, through `claude-workspace`: that program only has to start `guild board`
+in its lower pane, and it receives the right tasks and the fixed version instead of a global one.
+
+The board opens in its own folder, `.guild/open-board/`, with only the files of the board. The commands leave
+`.guild/board/` as the remote is, so in one shared folder they could delete what a person has just edited. With two
+folders, an open board and the commands of the same machine meet in the main branch, like two clones.
+
+Every 2 seconds Guild looks for edits in that folder and for changes of the commands of this machine, and every 20 for
+changes of the others. It puts the edits on the last version of the remote, one task at a time, and shares them. What
+cannot be shared stays in the folder, and is shared when there is a connection or when the board opens again.
 
 An edit made in a board cannot be run again, so if it meets another version of the same task, Guild keeps the
-version of the team, saves the other one in a file outside Git and says where it is. If a new task has a number
-that was just taken, Guild changes the number of the one that was not shared.
+version of the team, saves the other one inside `.git` and says where it is. If a new task has a number that was just
+taken, Guild changes the number of the one that was not shared.
+
+Guild records which files the folder received. Only one of those can count as removed, so files that never arrived
+are never removed from the main branch. It also records what it is going to share before it does, so after an
+interruption it does not share a new task twice. A folder of unknown origin is put aside, never deleted.
 
 ### 8. The meeting is a skill
 
