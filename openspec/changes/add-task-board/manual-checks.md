@@ -53,7 +53,7 @@ screen, and the browser was Chrome.
 
 No edit started a check of GitHub Actions, and the checkout stayed as it was.
 
-A program made random edits in two clones with a local remote during 38 seconds, four times: 107 rounds, 253 tasks at
-the end, 187 edits of text and 74 interruptions with `kill -9`. No number was repeated, no task was shared twice and each
+A program made random edits in two clones with a local remote during 38 seconds, three times: 75 rounds, 185 tasks at
+the end, 124 edits of text and 52 interruptions with `kill -9`. No number was repeated, no task was shared twice and each
 text was in the main branch or in the folder of kept versions. The first version of the code failed the same program.
 An earlier run found a new title that was taken for a new task, and it has a test now. macOS only.

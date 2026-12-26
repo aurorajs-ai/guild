@@ -48,8 +48,11 @@ interface Pending {
 const ATTEMPTS = 3;
 const REMOTE_WAIT = 15_000;
 const FIRST_WAIT = 300_000;
-/** Tree with the files that the folder received. What is not in it was never here, so nobody removed it. */
-const BASE = 'refs/guild/open-board-base';
+/**
+ * Tree with the files that the folder received. What is not in it was never here, so nobody removed it. It belongs
+ * to the worktree, because a clone without a main checkout can have several of these folders.
+ */
+const BASE = 'refs/worktree/guild-base';
 /** Its own reference, so it never waits for the one that the commands move. */
 const REMOTE = 'refs/guild/open-board';
 /** Git needs them to read the files of the board as in any other clone. */
@@ -72,7 +75,7 @@ export function prepareOpenBoard(folder: string): OpenBoard {
       if (!existsSync(join(path, '.git'))) {
         throw new Error(`${path} is the folder of Guild for the open board, and it has something else. Move it away`);
       }
-      if (repair(main, path) && revisionOf(main, BASE) && editedFiles(board).length > 0) return;
+      if (repair(main, path) && revisionOf(path, BASE) && editedFiles(board).length > 0) return;
       const notice = putAside(board);
       if (notice) board.notice = notice;
     }
@@ -82,14 +85,14 @@ export function prepareOpenBoard(folder: string): OpenBoard {
     if (![...versionOf(main, tree).keys()].some((file) => !RULES.includes(file))) {
       throw new Error('The main branch has no board. Run "guild init" and merge its files');
     }
-    // An old one would make the files that are not here yet look like removed ones.
-    git(main, 'update-ref', '-d', BASE);
     hide(join(common, 'info', 'exclude'), '/.guild/open-board/');
     // Twice, it accepts a folder that was deleted without telling Git.
     git(main, 'worktree', 'add', '--quiet', '--force', '--force', '--no-checkout', '--detach', path, commit);
+    // An old one would make the files that are not here yet look like removed ones.
+    git(path, 'update-ref', '-d', BASE);
     checkout(board, tree, [...versionOf(path, tree).keys()]);
     rmSync(pendingFile(board), { force: true });
-    git(main, 'update-ref', BASE, tree);
+    git(path, 'update-ref', BASE, tree);
   });
   return board;
 }
@@ -103,6 +106,7 @@ export function syncOpenBoard(board: OpenBoard, moments: Moments = {}): Report {
     if (!revisionOf(path, BASE) || editedFiles(board).length === 0) {
       return { shared: false, notices, problem: `${path} is not complete. Close the board and open it again` };
     }
+    rmSync(join(ownGit(board), `${BASE}.lock`), { force: true });
     for (let attempt = 1; ; attempt++) {
       const { base, ours, tree, same } = look(board);
       const failed = (error: unknown): Report => ({
@@ -170,10 +174,10 @@ export function syncOpenBoard(board: OpenBoard, moments: Moments = {}): Report {
   });
 }
 
-/** Only the open board uses these references, so a lock that is there is of a Git that was interrupted. */
+/** Only the open board uses this reference, so a lock that is there is of a Git that was interrupted. */
 function withOwnLock<T>(board: OpenBoard, action: () => T): T {
   return withLock(board, () => {
-    for (const reference of [BASE, REMOTE]) rmSync(join(board.common, `${reference}.lock`), { force: true });
+    rmSync(join(board.common, `${REMOTE}.lock`), { force: true });
     return action();
   });
 }
@@ -265,7 +269,12 @@ function finish(board: OpenBoard, pending: Pending): string[] {
     if (own === undefined) moved.set(idOf(file), moved.get(idOf(file)) ?? []);
     else keep(file);
   }
+  const inNext = new Set([...next.keys()].map(idOf));
   for (const [id, copies] of moved) {
+    if (copies.length > 0 && !inNext.has(id)) {
+      notices.push(`The team removed ${id} or moved its folder, so yours was not shared. It is in ${copies.join(', ')}`);
+      continue;
+    }
     const yours = copies.length > 0 ? `, and yours is in ${copies.join(', ')}` : '';
     notices.push(`Another person also changed ${id}. The board has that version${yours}`);
   }
@@ -279,7 +288,9 @@ function finish(board: OpenBoard, pending: Pending): string[] {
   return notices;
 }
 
-const pendingFile = ({ common }: OpenBoard): string => join(common, 'guild-open-board.json');
+/** Folder where Git has the data of this worktree. */
+const ownGit = ({ path }: OpenBoard): string => git(path, 'rev-parse', '--absolute-git-dir').trim();
+const pendingFile = (board: OpenBoard): string => join(ownGit(board), 'guild-open-board.json');
 
 function readPending(board: OpenBoard): Pending | undefined {
   try {

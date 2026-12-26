@@ -165,7 +165,11 @@ export function revisionOf(folder: string, reference: string): string | undefine
  * are those of the other one. Returns whether the folder belongs to this clone.
  */
 export function repair(main: string, path: string): boolean {
-  const belongs = (): boolean => commonOf(path) === commonOf(main) && revisionOf(path, 'HEAD') !== undefined;
+  const belongs = (): boolean =>
+    // Without its own data, Git would act on the checkout around the folder.
+    placeOf(path, '--show-toplevel') === realpathSync.native(path) &&
+    placeOf(path, '--git-common-dir') === placeOf(main, '--git-common-dir') &&
+    revisionOf(path, 'HEAD') !== undefined;
   if (belongs()) return true;
   try {
     git(main, 'worktree', 'repair', path);
@@ -175,10 +179,10 @@ export function repair(main: string, path: string): boolean {
   return belongs();
 }
 
-function commonOf(folder: string): string | undefined {
+function placeOf(folder: string, which: string): string | undefined {
   try {
     // The same folder can have two names, such as the short ones of Windows.
-    return realpathSync.native(git(folder, 'rev-parse', '--path-format=absolute', '--git-common-dir').trim());
+    return realpathSync.native(git(folder, 'rev-parse', '--path-format=absolute', which).trim());
   } catch {
     return undefined;
   }

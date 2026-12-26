@@ -286,6 +286,15 @@ describe('guild board run', { timeout: 60_000 }, () => {
     expect(board(ana, ['task', 'list', '--plain']).out).toContain('One');
   });
 
+  it('does not touch the checkout when the folder has an empty .git', () => {
+    mkdirSync(join(ana, '.guild/board/.git'), { recursive: true });
+    write(join(ana, 'app.js'), 'unfinished\n');
+
+    expect(() => board(ana, ['task', 'list'])).toThrow('Move it away');
+
+    expect(read(ana, 'app.js')).toBe('unfinished\n');
+  });
+
   it('works in a copy of the clone', () => {
     board(ana, ['task', 'create', 'One']);
     const copy = join(folder, 'copy');

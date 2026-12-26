@@ -235,7 +235,7 @@ describe('an open board that meets a problem', { timeout: 60_000 }, () => {
     command(ana, 'task', 'create', 'One');
     const board = prepareOpenBoard(ana);
     edit(board, 'task', 'edit', '1', '-d', 'Of Ana');
-    git(ana, 'update-ref', '-d', 'refs/guild/open-board-base');
+    git(board.path, 'update-ref', '-d', 'refs/worktree/guild-base');
 
     const { notice } = prepareOpenBoard(ana);
 
@@ -456,11 +456,41 @@ describe('an open board that meets a problem', { timeout: 60_000 }, () => {
     expect(here(board).sort()).toEqual(files());
   });
 
-  it.each(['open-board', 'open-board-base'])('continues after Git was interrupted while it wrote %s', (name) => {
+  it('removes nothing of the team when a clone without a main checkout has two worktrees', () => {
+    command(ana, 'task', 'create', 'One');
+    const bare = join(folder, 'bare.git');
+    git(folder, 'clone', '--quiet', '--bare', remote, bare);
+    git(bare, 'config', 'user.name', 'ana');
+    git(bare, 'config', 'user.email', 'ana@example.com');
+    const [a, b] = [join(folder, 'a'), join(folder, 'b')];
+    git(bare, 'worktree', 'add', '--quiet', '--detach', a, 'main');
+    git(bare, 'worktree', 'add', '--quiet', '--detach', b, 'main');
+    prepareOpenBoard(a);
+    command(luis, 'task', 'create', 'Two');
+    syncOpenBoard(prepareOpenBoard(b));
+
+    const board = prepareOpenBoard(a);
+    syncOpenBoard(board);
+
+    expect(files()).toEqual(['t-1 - One.md', 't-2 - Two.md']);
+    expect(here(board).sort()).toEqual(files());
+  });
+
+  it('does not take a date for the number of a task', () => {
+    share(() => write(join(luis, 'backlog/docs/2026-01-02 - Daily.md'), 'daily'));
+    const board = prepareOpenBoard(ana);
+    write(join(board.path, 'backlog/docs/2026-01-02 - Retro.md'), 'retro');
+
+    expect(syncOpenBoard(board)).toEqual({ shared: true, notices: [] });
+
+    expect(git(remote, 'show', 'main:backlog/docs/2026-01-02 - Retro.md')).toBe('retro');
+  });
+
+  it.each(['refs/guild/open-board', 'worktrees/open-board/refs/worktree/guild-base'])('continues after Git was interrupted while it wrote %s', (name) => {
     const board = prepareOpenBoard(ana);
     edit(board, 'task', 'create', 'One');
     share(() => write(join(luis, 'app.js'), 'new\n'));
-    write(join(ana, `.git/refs/guild/${name}.lock`), '');
+    write(join(ana, `.git/${name}.lock`), '');
 
     expect(syncOpenBoard(prepareOpenBoard(ana))).toEqual({ shared: true, notices: [] });
 
@@ -496,6 +526,7 @@ describe('an open board that meets a problem', { timeout: 60_000 }, () => {
     const { notices } = syncOpenBoard(board);
 
     expect(readFileSync(/in (.*)$/m.exec(notices.join())![1]!, 'utf8')).toContain('Of Ana');
+    expect(notices.join()).toContain('was not shared');
     expect(git(remote, 'ls-tree', '-r', '--name-only', 'main')).not.toContain('Of-Ana');
   });
 

@@ -98,7 +98,7 @@ export function combine(base: Version, ours: Version, theirs: Version, contents:
 
 /** The task of a file. A new title or an archive changes the path of its file, and it is the same task. */
 export function idOf(file: string): string {
-  return /^(\S+) - .*\.md$/i.exec(basename(file))?.[1]?.toLowerCase() ?? file;
+  return /^([a-z][\w-]*-\d+(?:\.\d+)*) - .*\.md$/i.exec(basename(file))?.[1]?.toLowerCase() ?? file;
 }
 
 function idsOf(version: Version): Set<string> {
