@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { openBoard } from './board/open.js';
 import { runOnBoard } from './board/run.js';
 import { boardForSession, startTask, syncTasks } from './board/state.js';
 import { check } from './check/check.js';
@@ -36,7 +37,7 @@ Commands:
     skip <key> <reason>           Record that a repository has no such command
     verify <key> [<command>]      Run a command in its repository and record it if it starts
   openspec <arguments>  Run the OpenSpec version that Guild fixes
-  board      Work with the tasks, which are in the main branch. Each change is shared
+  board      Open the board of tasks, which is in the main branch; --web, in the browser. Each change is shared
     run <arguments>           Run Backlog.md
     start <task> [--take]     Put a task in progress for you; --take, also if it is of another person
     sync                      Bring the changes and end the tasks whose pull request was merged
@@ -205,7 +206,7 @@ async function runProfile([action = '', ...args]: string[], output: Output): Pro
   output.out(`${key} is recorded.\n`);
 }
 
-function runBoard([action, ...args]: string[], output: Output): number | void {
+function runBoard([action, ...args]: string[], output: Output): number | void | Promise<number> {
   const folder = process.cwd();
   if (action === 'run') return runOnBoard(args, folder, { output });
   if (action === 'start') {
@@ -223,7 +224,11 @@ function runBoard([action, ...args]: string[], output: Output): number | void {
     parseArgs({ args, options: {} });
     return syncTasks(folder, { output });
   }
-  throw new Error('Usage: guild board run <arguments of Backlog.md> | start <task> [--take] | sync');
+  if (action === undefined || action === '--web') {
+    parseArgs({ args, options: {} });
+    return openBoard(folder, { web: action === '--web', output });
+  }
+  throw new Error('Usage: guild board [--web] | run <arguments of Backlog.md> | start <task> [--take] | sync');
 }
 
 function developerIn(folder: string): Developer {

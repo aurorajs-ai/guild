@@ -16,14 +16,14 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 3. State of a task
 
-- [ ] 3.1 Add `guild board start`; verify with tests a prepared task, an open question, a finished task, a task of another person with and without `--take`, and a clone without identity
-- [ ] 3.2 Add `guild board sync`; verify with tests a merged pull request, an open one, one closed without a merge, a task that was started again, and GitHub out of reach
-- [ ] 3.3 Refresh the board at session start and give its folder and the tasks in progress; verify with tests the content, the time limit and that the 10,000 characters are respected
+- [x] 3.1 Add `guild board start`; verify with tests a prepared task, an open question, a finished task, a task of another person with and without `--take`, and a clone without identity
+- [x] 3.2 Add `guild board sync`; verify with tests a merged pull request, an open one, one closed without a merge, a task that was started again, and GitHub out of reach
+- [x] 3.3 Refresh the board at session start and give its folder and the tasks in progress; verify with tests the content, the time limit and that the 10,000 characters are respected
 
 ## 4. Open board
 
 - [ ] 4.1 Add `guild board` and its option `--web`; verify with tests on the three systems an edit that is shared, one that meets another version, a new task with a number that was taken and a change of Claude while the board is open
-- [ ] 4.2 Check in a terminal and in a browser the filters by assignee and by label, an edit, and that a change from outside appears; verify that `manual-checks.md` holds the result
+- [x] 4.2 Check in a terminal and in a browser the filters by assignee and by label, an edit, and that a change from outside appears; verify that `manual-checks.md` holds the result
 - [ ] 4.3 Make `claude-workspace` start `guild board` in a project with Guild, in a pull request of its repository; verify by opening it in the trial project and in one without Guild
 
 ## 5. Method

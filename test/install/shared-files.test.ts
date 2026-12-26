@@ -57,6 +57,7 @@ describe('.gitignore', () => {
   const block = `# guild:begin (written by Guild, do not edit)
 /.guild/local.yaml
 /.guild/board/
+/.guild/open-board/
 node_modules/
 /back/
 # guild:end

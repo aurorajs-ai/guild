@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -284,6 +284,42 @@ describe('guild board run', { timeout: 60_000 }, () => {
     rmSync(join(ana, '.guild/board'), { recursive: true, maxRetries: 5 });
 
     expect(board(ana, ['task', 'list', '--plain']).out).toContain('One');
+  });
+
+  it('does not touch the checkout when the folder has an empty .git', () => {
+    mkdirSync(join(ana, '.guild/board/.git'), { recursive: true });
+    write(join(ana, 'app.js'), 'unfinished\n');
+
+    expect(() => board(ana, ['task', 'list'])).toThrow('Move it away');
+
+    expect(read(ana, 'app.js')).toBe('unfinished\n');
+  });
+
+  it('works in a copy of the clone', () => {
+    board(ana, ['task', 'create', 'One']);
+    const copy = join(folder, 'copy');
+    cpSync(ana, copy, { recursive: true });
+    board(ana, ['task', 'create', 'Two']);
+
+    expect(board(copy, ['task', 'create', 'Three'])).toMatchObject({ code: 0 });
+  });
+
+  it('says what to do with a folder that Git forgot', () => {
+    board(ana, ['task', 'create', 'One']);
+    const [path, away] = [join(ana, '.guild/board'), join(folder, 'away')];
+    renameSync(path, away);
+    git(ana, 'worktree', 'prune');
+    renameSync(away, path);
+
+    expect(() => board(ana, ['task', 'create', 'Two'])).toThrow('Move it away');
+  });
+
+  it('works after the clone moves to another folder', () => {
+    board(ana, ['task', 'create', 'One']);
+    const moved = join(folder, 'moved');
+    renameSync(ana, moved);
+
+    expect(board(moved, ['task', 'create', 'Two']).code).toBe(0);
   });
 
   it('shares the first task of a board whose folder is not in Git yet', () => {
