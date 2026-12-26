@@ -73,7 +73,7 @@ export function refresh(board: BoardFolder, warn: (text: string) => void): strin
   if (exists) {
     git(path, 'reset', '--quiet', '--hard', commit);
   } else {
-    hide(exclude);
+    hide(exclude, '/.guild/board/');
     // Twice, it accepts a folder that was deleted without telling Git, also while it was being created.
     git(main, 'worktree', 'add', '--quiet', '--force', '--force', '--detach', path, commit);
   }
@@ -114,8 +114,7 @@ function putAside({ path, busy }: BoardFolder, warn: (text: string) => void): vo
 }
 
 /** A branch of the developer can be older than the rule that Guild adds to `.gitignore`. */
-function hide(exclude: string): void {
-  const rule = '/.guild/board/';
+export function hide(exclude: string, rule: string): void {
   const current = existsSync(exclude) ? readFileSync(exclude, 'utf8') : '';
   if (current.split(/\r?\n/).includes(rule)) return;
   mkdirSync(dirname(exclude), { recursive: true });
@@ -135,22 +134,27 @@ export function fetch(folder: string, branch: string, deadline?: number): string
   return git(folder, 'rev-parse', tracking).trim();
 }
 
+/** The folder of the tasks that the settings in the root name. */
+export function ownFolder(path: string): string | undefined {
+  if (!existsSync(join(path, CONFIG))) return undefined;
+  const settings = parse(readFileSync(join(path, CONFIG), 'utf8'), { uniqueKeys: false }) as {
+    backlog_directory?: unknown;
+  } | null;
+  return typeof settings?.backlog_directory === 'string' ? settings.backlog_directory : undefined;
+}
+
 /** The files of the board that exist: the configuration and the folder of the tasks. */
 export function boardFiles(path: string): string[] {
-  if (existsSync(join(path, CONFIG))) {
-    const { backlog_directory: own } = (parse(readFileSync(join(path, CONFIG), 'utf8'), { uniqueKeys: false }) ?? {}) as {
-      backlog_directory?: unknown;
-    };
-    if (typeof own === 'string' && existsSync(join(path, own))) return [CONFIG, own];
-  }
+  const own = ownFolder(path);
+  if (own !== undefined && existsSync(join(path, own))) return [CONFIG, own];
   // Without that file, the folder with the settings is the board, and the other one can be code of the project.
-  const own = settingsHere(path)?.file.split('/')[0];
-  const names = own === undefined || own === CONFIG ? ['backlog', '.backlog'] : [own];
+  const place = settingsHere(path)?.file.split('/')[0];
+  const names = place === undefined || place === CONFIG ? ['backlog', '.backlog'] : [place];
   return [CONFIG, ...names].filter((name) => existsSync(join(path, name)));
 }
 
 /** Runs an action while no other process of this machine uses the folder. */
-export function withLock<T>({ lock, deadline }: BoardFolder, action: () => T): T {
+export function withLock<T>({ lock, deadline }: Pick<BoardFolder, 'lock' | 'deadline'>, action: () => T): T {
   const limit = deadline ?? Date.now() + LOCK_WAIT;
   while (!take(lock)) {
     if (Date.now() > limit) {
@@ -261,19 +265,29 @@ export function timeLeft(deadline: number): number {
 }
 
 /** Runs Git without the hooks of the project, which are for its code, and without questions. */
-export function git(folder: string, ...args: string[]): string {
-  return runGit(folder, args);
+export function git(folder: string, ...args: [GitOptions, ...string[]] | string[]): string {
+  const [first, ...others] = args;
+  if (typeof first === 'object') return runGit(folder, others as string[], undefined, first);
+  return runGit(folder, args as string[]);
+}
+
+export interface GitOptions {
+  /** File that Git uses in place of the index of the folder. */
+  index?: string;
+  input?: string;
 }
 
 /** Runs Git until a moment, for the commands that wait for the remote. */
-export function runGit(folder: string, args: readonly string[], deadline?: number): string {
+export function runGit(folder: string, args: readonly string[], deadline?: number, { index, input }: GitOptions = {}): string {
   try {
     return execFileSync('git', ['-c', `core.hooksPath=${join(folder, '.git', 'no-hooks')}`, ...args], {
       cwd: folder,
       encoding: 'utf8',
-      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...(index && { GIT_INDEX_FILE: index }) },
+      input,
+      maxBuffer: 64 * 1024 * 1024,
       timeout: deadline === undefined ? undefined : timeLeft(deadline),
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
     });
   } catch (error) {
     const { stderr } = error as { stderr?: string };

@@ -39,6 +39,7 @@ export function withGitignoreBlock(current: Text, nested: readonly string[]): st
     BLOCK_START,
     '/.guild/local.yaml',
     '/.guild/board/',
+    '/.guild/open-board/',
     'node_modules/',
     ...nested.map((path) => `/${path}/`),
     BLOCK_END,

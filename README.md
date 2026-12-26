@@ -163,6 +163,17 @@ Guild runs its fixed version of Backlog.md on the last version of `origin`, and 
 main branch in the same command. It works in `.guild/board/`, a folder that Git ignores, so your branch and your files
 stay as they are. If the change cannot be shared, it is not made.
 
+To open the board, in the terminal or in the browser:
+
+```sh
+npx --no guild board
+npx --no guild board --web
+```
+
+While it is open, it shows the changes of the team and shares each edit in a few seconds. If you and another person
+change the same task at the same time, the board keeps the version that was shared first and says where yours is. In a
+narrow terminal, the cards can hide who has the task: use a wide one, the search `@name` or `--web`.
+
 To start a task, and to end those whose pull request was merged:
 
 ```sh
@@ -204,7 +215,7 @@ repository and commit the changes.
 | `.guild/profile.yaml`, `.guild/link.yaml` | Your project |
 | `backlog.config.yml`, `backlog/` | Your project |
 | `.guild/local.yaml` | Each developer; Git ignores it |
-| `.guild/board/` | Guild; Git ignores it |
+| `.guild/board/`, `.guild/open-board/` | Guild; Git ignores it |
 
 In `package.json`, `.gitignore`, `CLAUDE.md` and `.claude/settings.json` Guild changes only its own
 entries. If your project already has a status line, Guild keeps it. These files must be UTF-8: Guild stops

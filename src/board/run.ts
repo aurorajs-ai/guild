@@ -151,7 +151,7 @@ function share({ path, branch, deadline }: BoardFolder, base: string, rereads: b
 
 const VERBS: Record<string, string> = { A: 'add', M: 'change', D: 'remove' };
 
-function messageOf(changes: string): string {
+export function messageOf(changes: string): string {
   const [first, ...others] = entriesOf(changes);
   const more = others.length > 0 ? ` and ${others.length} more` : '';
   // GitHub does not start the checks of the code for a change of the tasks.
@@ -183,7 +183,7 @@ export function backlog(args: readonly string[], folder: string): Result {
 }
 
 /** Adds a setting for the commits that Backlog.md makes, after those that the environment already has. */
-function withoutHooks(): NodeJS.ProcessEnv {
+export function withoutHooks(): NodeJS.ProcessEnv {
   const count = Number(process.env.GIT_CONFIG_COUNT ?? 0);
   return {
     ...process.env,

@@ -36,3 +36,19 @@ different numbers.
 
 Not measured on GitHub yet: a merged pull request that ends a task. The tests cover it with an answer in the same
 format that `gh` gave for this repository.
+
+## 3. Open board
+
+2026-12-26, macOS, two clones of the same private repository of GitHub. The terminal was a program that reads its
+screen, and the browser was Chrome.
+
+| Case | Terminal | Browser |
+|---|---|---|
+| Assignee and labels of a task | Shown when they fit beside the title; if not, both are hidden | Always shown |
+| Filter by assignee | Search `@ana` | Its own filter |
+| Filter by label | `F` | Its own filter |
+| An edit reaches `main` | Yes, also when the board closes half a second later | Yes, about 3 seconds later |
+| A change of another clone appears without opening again | Yes, about 16 seconds later | Yes |
+| The window or the server closes just after an edit | Shared; it ends in 2.7 seconds | Shared; it ends in 2.4 seconds |
+
+No edit started a check of GitHub Actions, and the checkout stayed as it was.
