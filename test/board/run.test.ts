@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -284,6 +284,14 @@ describe('guild board run', { timeout: 60_000 }, () => {
     rmSync(join(ana, '.guild/board'), { recursive: true, maxRetries: 5 });
 
     expect(board(ana, ['task', 'list', '--plain']).out).toContain('One');
+  });
+
+  it('works after the clone moves to another folder', () => {
+    board(ana, ['task', 'create', 'One']);
+    const moved = join(folder, 'moved');
+    renameSync(ana, moved);
+
+    expect(board(moved, ['task', 'create', 'Two']).code).toBe(0);
   });
 
   it('shares the first task of a board whose folder is not in Git yet', () => {

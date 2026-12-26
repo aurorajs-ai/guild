@@ -1,0 +1,117 @@
+import { basename, dirname } from 'node:path';
+
+export interface Entry {
+  mode: string;
+  /** Identifier of the content in Git. */
+  blob: string;
+}
+
+/** Files of a version of the board, by path. */
+export type Version = ReadonlyMap<string, Entry>;
+
+export interface Combination {
+  /** Edits that go on the version of the team. Undefined removes the file. */
+  accepted: Map<string, Entry | undefined>;
+  /** Files whose edit met another version of the same task. */
+  refused: string[];
+  /** Old and new number of the tasks that were renumbered. */
+  renumbered: Map<string, string>;
+}
+
+export interface Contents {
+  read(blob: string): string;
+  write(text: string): string;
+}
+
+/**
+ * Puts the edits of a folder on the version of the team, one task at a time. `base` is the version from which the
+ * folder was made.
+ */
+export function combine(base: Version, ours: Version, theirs: Version, contents: Contents): Combination {
+  const result: Combination = { accepted: new Map(), refused: [], renumbered: new Map() };
+  const edited = changedFiles(base, ours);
+  const inBase = idsOf(base);
+  const inTheirs = idsOf(theirs);
+  const changedThere = new Set(changedFiles(base, theirs).map(idOf));
+  const taken = new Set([...inBase, ...inTheirs, ...idsOf(ours)]);
+
+  // A file that appears is a new task, unless it replaces the file of that task, as a new title does.
+  const kept = new Set([...base.keys()].filter((file) => ours.has(file)).map(idOf));
+  const isNew = (file: string): boolean => !base.has(file) && (!inBase.has(idOf(file)) || kept.has(idOf(file)));
+
+  const accept = (file: string, entry = ours.get(file)): void => void result.accepted.set(file, entry);
+  const groups = (files: string[]): [string, string[]][] =>
+    [...new Set(files.map(idOf))].map((id) => [id, files.filter((file) => idOf(file) === id)]);
+  const isThere = (files: string[]): boolean => files.every((file) => theirs.get(file)?.blob === ours.get(file)?.blob);
+
+  for (const [id, files] of groups(edited.filter((file) => !isNew(file)))) {
+    if (isThere(files)) continue;
+    if (changedThere.has(id)) result.refused.push(...files);
+    else files.forEach((file) => accept(file));
+  }
+
+  // The parents go first, because the number of a subtask starts with the one of its parent.
+  const created = groups(edited.filter(isNew)).sort(([one], [other]) => one.length - other.length);
+  for (const [id, files] of created) {
+    if (isThere(files)) continue;
+    const parent = [...result.renumbered.keys()].find((old) => id.startsWith(`${old}.`));
+    if (parent === undefined && !inBase.has(id) && !inTheirs.has(id)) {
+      files.forEach((file) => accept(file));
+    } else if (/\d$/.test(id)) {
+      const next = parent === undefined ? freeId(id, taken) : result.renumbered.get(parent)! + id.slice(parent.length);
+      taken.add(next);
+      result.renumbered.set(id, next);
+      for (const file of files) {
+        const entry = ours.get(file)!;
+        const text = contents.read(entry.blob).replace(/^id:.*$/m, (line) => replaceId(line, id, next));
+        const name = next + basename(file).slice(id.length);
+        accept(`${dirname(file)}/${name}`, { ...entry, blob: contents.write(text) });
+      }
+    } else {
+      result.refused.push(...files);
+    }
+  }
+
+  // Before, nobody here had seen another task with that number, so the links are to the new one.
+  const links = [...result.renumbered].filter(([id]) => !inBase.has(id));
+  for (const [file, entry] of result.accepted) {
+    if (!entry || links.length === 0) continue;
+    const text = contents.read(entry.blob);
+    const linked = text.replace(/^(parent_task_id|dependencies):.*(\r?\n[ \t]*- .*)*/gm, (part) =>
+      // At the same time, because the new number of one can be the old one of another.
+      part.replace(/[a-z][\w-]*-\d+(\.\d+)*/gi, (id) => {
+        const next = links.find(([old]) => old === id.toLowerCase())?.[1];
+        return next === undefined ? id : replaceId(id, id, next);
+      }),
+    );
+    if (linked !== text) accept(file, { ...entry, blob: contents.write(linked) });
+  }
+  return result;
+}
+
+/** The task of a file. A new title or an archive changes the path of its file, and it is the same task. */
+export function idOf(file: string): string {
+  return /^(\S+) - .*\.md$/i.exec(basename(file))?.[1]?.toLowerCase() ?? file;
+}
+
+function idsOf(version: Version): Set<string> {
+  return new Set([...version.keys()].map(idOf));
+}
+
+export function changedFiles(from: Version, to: Version): string[] {
+  return [...new Set([...from.keys(), ...to.keys()])].filter((file) => from.get(file)?.blob !== to.get(file)?.blob);
+}
+
+function freeId(id: string, taken: ReadonlySet<string>): string {
+  let next = id;
+  while (taken.has(next)) {
+    next = next.replace(/\d+$/, (digits) => String(Number(digits) + 1).padStart(digits.length, '0'));
+  }
+  return next;
+}
+
+/** Changes only the numbers, so the prefix keeps its capital letters. */
+function replaceId(text: string, id: string, next: string): string {
+  const numbers = (value: string): string => /[\d.]+$/.exec(value)![0];
+  return text.replace(new RegExp(`${numbers(id).replaceAll('.', '\\.')}(?=\\D*$)`), numbers(next));
+}

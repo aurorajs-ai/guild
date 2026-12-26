@@ -1,10 +1,11 @@
 import { chmodSync, existsSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { openBoard, prepareOpenBoard, syncOpenBoard, type OpenBoard } from '../../src/board/open.js';
+import { openBoard } from '../../src/board/open.js';
+import { prepareOpenBoard, syncOpenBoard, type OpenBoard } from '../../src/board/open-folder.js';
 import { backlog, runOnBoard } from '../../src/board/run.js';
 import { commitAll, git, read, temporaryFolder, write } from '../install/project.js';
-import { boardProject, PROFILE } from './project.js';
+import { boardProject, CONFIG, PROFILE } from './project.js';
 
 let folder: string;
 let remote: string;
@@ -204,6 +205,219 @@ describe('the open board', { timeout: 60_000 }, () => {
     commitAll(luis);
     git(luis, 'push', '--quiet', 'origin', 'main');
     expect(() => prepareOpenBoard(luis)).toThrow(/guild init/);
+  });
+});
+
+/** Shares files as a person who does not use Guild. */
+const share = (change: () => void): void => {
+  git(luis, 'pull', '--quiet', 'origin', 'main');
+  change();
+  commitAll(luis);
+  git(luis, 'push', '--quiet', 'origin', 'main');
+};
+const task = (id: string, title: string, more = ''): string =>
+  `---\nid: ${id}\ntitle: ${title}\nstatus: To Do\nassignee: []\n${more}---\n`;
+
+describe('an open board that meets a problem', { timeout: 60_000 }, () => {
+  it('keeps an edit when the clone moves to another folder', () => {
+    command(ana, 'task', 'create', 'One');
+    const board = prepareOpenBoard(ana);
+    edit(board, 'task', 'edit', '1', '-d', 'Of Ana');
+    const moved = join(folder, 'moved');
+    renameSync(ana, moved);
+
+    syncOpenBoard(prepareOpenBoard(moved));
+
+    expect(shared('t-1')).toContain('Of Ana');
+  });
+
+  it('puts aside a folder whose origin is not known, and says where', () => {
+    command(ana, 'task', 'create', 'One');
+    const board = prepareOpenBoard(ana);
+    edit(board, 'task', 'edit', '1', '-d', 'Of Ana');
+    git(ana, 'update-ref', '-d', 'refs/guild/open-board-base');
+
+    const { notice } = prepareOpenBoard(ana);
+
+    const place = /in (.*)$/m.exec(notice!)![1]!;
+    expect(read(place, TASK)).toContain('Of Ana');
+    expect(shared('t-1')).not.toContain('Of Ana');
+  });
+
+  it('does not take a folder without its files for tasks that were removed', () => {
+    command(ana, 'task', 'create', 'One');
+    const board = prepareOpenBoard(ana);
+    rmSync(join(board.path, 'backlog.config.yml'));
+    rmSync(join(board.path, 'backlog'), { recursive: true });
+
+    syncOpenBoard(board);
+    syncOpenBoard(prepareOpenBoard(ana));
+
+    expect(files()).toEqual(['t-1 - One.md']);
+  });
+
+  it('gives another number to a task that was created while the one of another person arrived', () => {
+    const board = prepareOpenBoard(ana);
+    command(luis, 'task', 'create', 'Of Luis');
+
+    syncOpenBoard(board, { fetched: () => write(join(board.path, 'backlog/tasks/t-1 - Of-Ana.md'), task('T-1', 'Of Ana')) });
+    syncOpenBoard(board);
+
+    expect(files()).toEqual(['t-1 - Of-Luis.md', 't-2 - Of-Ana.md']);
+    expect(here(board).sort()).toEqual(files());
+  });
+
+  it('does not share a new task twice when it stops just after the push', () => {
+    const board = prepareOpenBoard(ana);
+    edit(board, 'task', 'create', 'Of Ana');
+    command(luis, 'task', 'create', 'Of Luis');
+    const stop = (): void => {
+      throw new Error('stopped');
+    };
+
+    expect(() => syncOpenBoard(board, { pushed: stop })).toThrow('stopped');
+    command(luis, 'task', 'edit', '2', '-d', 'More');
+    const { notices } = syncOpenBoard(board);
+
+    expect(files()).toEqual(['t-1 - Of-Luis.md', 't-2 - Of-Ana.md']);
+    expect(shared('t-2')).toContain('More');
+    expect(notices.join()).toContain('T-2');
+  });
+
+  it('keeps every task when the team moves them to another folder', () => {
+    command(ana, 'task', 'create', 'One');
+    command(ana, 'task', 'create', 'Two');
+    const board = prepareOpenBoard(ana);
+    share(() => {
+      git(luis, 'mv', 'backlog', 'plan');
+      write(join(luis, 'backlog.config.yml'), CONFIG.replace('"backlog"', '"plan"'));
+    });
+
+    syncOpenBoard(board);
+    edit(board, 'task', 'create', 'Three');
+    syncOpenBoard(board);
+
+    const names = git(remote, 'ls-tree', '-r', '--name-only', 'main', 'plan/tasks').trim().split('\n');
+    expect(names.filter((name) => name.endsWith('.md'))).toHaveLength(3);
+  });
+
+  it.each(['.', '..', '/tmp', ''])('refuses the folder "%s" for the tasks', (own) => {
+    share(() => write(join(luis, 'backlog.config.yml'), CONFIG.replace('"backlog"', `"${own}"`)));
+
+    expect(() => prepareOpenBoard(ana)).toThrow(/backlog_directory/);
+  });
+
+  it('keeps two texts with the same file name', () => {
+    share(() => ['a', 'b'].forEach((name) => write(join(luis, `backlog/docs/${name}/readme.md`), 'first')));
+    const board = prepareOpenBoard(ana);
+    ['a', 'b'].forEach((name) => write(join(board.path, `backlog/docs/${name}/readme.md`), `ana ${name}`));
+    share(() => ['a', 'b'].forEach((name) => write(join(luis, `backlog/docs/${name}/readme.md`), 'luis')));
+
+    const { notices } = syncOpenBoard(board);
+
+    const texts = notices.map((notice) => readFileSync(/in (.*)$/m.exec(notice)![1]!, 'utf8'));
+    expect(texts.sort()).toEqual(['ana a', 'ana b']);
+  });
+
+  it('keeps a text that was written while another version arrived', () => {
+    command(ana, 'task', 'create', 'One');
+    const board = prepareOpenBoard(ana);
+    command(luis, 'task', 'edit', '1', '-d', 'Of Luis');
+
+    const { notices } = syncOpenBoard(board, { fetched: () => edit(board, 'task', 'edit', '1', '-d', 'Of Ana') });
+
+    expect(readFileSync(/in (.*)$/m.exec(notices.join())![1]!, 'utf8')).toContain('Of Ana');
+    expect(read(board.path, TASK)).toContain('Of Luis');
+  });
+
+  it('works again after somebody corrects invalid settings', () => {
+    const board = prepareOpenBoard(ana);
+    share(() => write(join(luis, 'backlog.config.yml'), '<<<<<<< one\n: [\n'));
+    syncOpenBoard(board);
+    share(() => write(join(luis, 'backlog.config.yml'), CONFIG));
+
+    expect(syncOpenBoard(board).problem).toBeUndefined();
+
+    expect(read(board.path, 'backlog.config.yml').replaceAll('\r\n', '\n')).toBe(CONFIG);
+  });
+
+  it('continues after Git was interrupted', () => {
+    const board = prepareOpenBoard(ana);
+    edit(board, 'task', 'create', 'One');
+    write(join(ana, '.git/guild-open-board.index.lock'), '');
+    write(join(ana, '.git/worktrees/open-board/index.lock'), '');
+
+    expect(syncOpenBoard(board).shared).toBe(true);
+
+    expect(files()).toEqual(['t-1 - One.md']);
+  });
+
+  it('does not take line endings for an edit', () => {
+    share(() => write(join(luis, TASK), task('T-1', 'One').replaceAll('\n', '\r\n')));
+    share(() => write(join(luis, '.gitattributes'), '*.md text\n'));
+    const board = prepareOpenBoard(ana);
+    share(() => write(join(luis, 'backlog/tasks/t-2 - Two.md'), task('T-2', 'Two')));
+    const before = git(remote, 'rev-parse', 'main');
+
+    expect([syncOpenBoard(board), syncOpenBoard(board)]).toEqual([
+      { shared: true, notices: [] },
+      { shared: true, notices: [] },
+    ]);
+
+    expect(git(remote, 'rev-parse', 'main')).toBe(before);
+  });
+
+  it('does not share what the project ignores', () => {
+    share(() => write(join(luis, '.gitignore'), '/.guild/board/\n.DS_Store\n/backlog/private/\n'));
+    const board = prepareOpenBoard(ana);
+    write(join(board.path, 'backlog/.DS_Store'), 'x');
+    write(join(board.path, 'backlog/private/diary.md'), 'x');
+    edit(board, 'task', 'create', 'One');
+
+    syncOpenBoard(board);
+
+    const all = git(remote, 'ls-tree', '-r', '--name-only', 'main', 'backlog');
+    expect(all).toContain('t-1 - One.md');
+    expect(all).not.toMatch(/DS_Store|diary/);
+  });
+
+  it('keeps the links to a task that receives another number', () => {
+    const board = prepareOpenBoard(ana);
+    edit(board, 'task', 'create', 'Parent');
+    edit(board, 'task', 'create', 'Later', '--dep', 't-1');
+    edit(board, 'task', 'create', 'Part', '-p', 't-1');
+    command(luis, 'task', 'create', 'Of Luis');
+
+    syncOpenBoard(board);
+
+    const names = files();
+    expect(names).toEqual(['t-1 - Of-Luis.md', 't-2 - Later.md', 't-3 - Parent.md', 't-3.1 - Part.md']);
+    expect(shared('t-2')).toMatch(/dependencies:\s+- T-3$/im);
+    expect(shared('t-3.1')).toMatch(/parent_task_id: T-3$/im);
+    expect(shared('t-3.1')).toMatch(/^id: T-3\.1$/m);
+  });
+
+  it('understands a title that only changes its case', () => {
+    command(ana, 'task', 'create', 'One');
+    const board = prepareOpenBoard(ana);
+    share(() => git(luis, 'mv', '--force', TASK, 'backlog/tasks/t-1 - ONE.md'));
+
+    expect(syncOpenBoard(board).notices).toEqual([]);
+
+    expect(here(board)).toEqual(['t-1 - ONE.md']);
+  });
+
+  it('shares the edits of two boards and of a command of the same clone', () => {
+    const [one, two] = [prepareOpenBoard(ana), prepareOpenBoard(ana)];
+    edit(one, 'task', 'create', 'One');
+    syncOpenBoard(one);
+    edit(two, 'task', 'create', 'Two');
+    command(ana, 'task', 'edit', '1', '-a', '@ana');
+    syncOpenBoard(two);
+    syncOpenBoard(one);
+
+    expect(files()).toEqual(['t-1 - One.md', 't-2 - Two.md']);
+    expect(read(one.path, TASK)).toContain('@ana');
   });
 });
 

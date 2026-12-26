@@ -52,3 +52,7 @@ screen, and the browser was Chrome.
 | The window or the server closes just after an edit | Shared; it ends in 2.7 seconds | Shared; it ends in 2.4 seconds |
 
 No edit started a check of GitHub Actions, and the checkout stayed as it was.
+
+A program made random edits in two clones with a local remote during 38 seconds, three times: 69 rounds, about 150
+tasks, 133 edits of text and 50 interruptions with `kill -9`. No number was repeated, no task was shared twice and each
+text was in the main branch or in the folder of kept versions. The first version of the code failed the same program.

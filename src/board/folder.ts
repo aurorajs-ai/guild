@@ -12,6 +12,7 @@ import {
 import { dirname, join, relative } from 'node:path';
 import { parse } from 'yaml';
 import { findProject, repositoryOf } from '../profile/find.js';
+import { pathInside } from '../install/installation.js';
 import { parseProfile } from '../profile/parse.js';
 import { CONFIG, settingsHere, supportsBoard } from './settings.js';
 
@@ -60,6 +61,7 @@ export function boardFolder(folder: string): BoardFolder {
 export function refresh(board: BoardFolder, warn: (text: string) => void): string {
   const { path, branch, busy, exclude } = board;
   const main = join(path, '..', '..');
+  repair(main, path);
   if (existsSync(path)) checkPlace(path);
   const interrupted = existsSync(busy) && existsSync(path);
   if (existsSync(path) && !interrupted) checkFiles(path);
@@ -135,17 +137,35 @@ export function fetch(folder: string, branch: string, deadline?: number): string
 }
 
 /** The folder of the tasks that the settings in the root name. */
-export function ownFolder(path: string): string | undefined {
-  if (!existsSync(join(path, CONFIG))) return undefined;
-  const settings = parse(readFileSync(join(path, CONFIG), 'utf8'), { uniqueKeys: false }) as {
-    backlog_directory?: unknown;
-  } | null;
-  return typeof settings?.backlog_directory === 'string' ? settings.backlog_directory : undefined;
+export function tasksFolderIn(settings: string): string | undefined {
+  const values = parse(settings, { uniqueKeys: false }) as { backlog_directory?: unknown } | null;
+  const own = values?.backlog_directory;
+  if (own === undefined || own === null) return undefined;
+  const inside = typeof own === 'string' && own !== '' ? pathInside(own) : undefined;
+  if (inside === undefined || inside === '.') {
+    throw new Error(`backlog_directory of ${CONFIG} must be a folder inside the project, and it is "${own}"`);
+  }
+  return inside;
+}
+
+/** The commit or the tree of a reference, or undefined when it does not exist. */
+export function revisionOf(folder: string, reference: string): string | undefined {
+  try {
+    return git(folder, 'rev-parse', '--verify', '--quiet', reference).trim();
+  } catch {
+    return undefined;
+  }
+}
+
+/** Git writes absolute paths in a worktree, and they are wrong after the clone moves to another folder. */
+export function repair(main: string, path: string): void {
+  if (existsSync(join(path, '.git')) && !revisionOf(path, 'HEAD')) git(main, 'worktree', 'repair', path);
 }
 
 /** The files of the board that exist: the configuration and the folder of the tasks. */
 export function boardFiles(path: string): string[] {
-  const own = ownFolder(path);
+  const file = join(path, CONFIG);
+  const own = existsSync(file) ? tasksFolderIn(readFileSync(file, 'utf8')) : undefined;
   if (own !== undefined && existsSync(join(path, own))) return [CONFIG, own];
   // Without that file, the folder with the settings is the board, and the other one can be code of the project.
   const place = settingsHere(path)?.file.split('/')[0];

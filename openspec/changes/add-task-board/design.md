@@ -139,6 +139,10 @@ An edit made in a board cannot be run again, so if it meets another version of t
 version of the team, saves the other one inside `.git` and says where it is. If a new task has a number that was just
 taken, Guild changes the number of the one that was not shared.
 
+Guild records which files the folder received. Only one of those can count as removed, so files that never arrived
+are never removed from the main branch. It also records what it is going to share before it does, so after an
+interruption it does not share a new task twice. A folder of unknown origin is put aside, never deleted.
+
 ### 8. The meeting is a skill
 
 `guild-daily` leads the order of the meeting: tasks in progress and blocked, tasks with open questions, tasks
