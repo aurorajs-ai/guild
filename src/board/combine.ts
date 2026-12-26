@@ -21,6 +21,8 @@ export interface Combination {
 export interface Contents {
   read(blob: string): string;
   write(text: string): string;
+  /** Whether the team has the files of the board in that place. */
+  isInside(file: string): boolean;
 }
 
 /**
@@ -54,6 +56,11 @@ export function combine(base: Version, ours: Version, theirs: Version, contents:
   const created = groups(edited.filter(isNew)).sort(([one], [other]) => one.length - other.length);
   for (const [id, files] of created) {
     if (isThere(files)) continue;
+    // The team moved the folder, and nobody would see a task in the old one.
+    if (!files.every(contents.isInside)) {
+      result.refused.push(...files);
+      continue;
+    }
     const parent = [...result.renumbered.keys()].find((old) => id.startsWith(`${old}.`));
     if (parent === undefined && !inBase.has(id) && !inTheirs.has(id)) {
       files.forEach((file) => accept(file));

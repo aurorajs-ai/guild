@@ -5,11 +5,12 @@ import {
   linkSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { findProject, repositoryOf } from '../profile/find.js';
 import { pathInside } from '../install/installation.js';
@@ -61,8 +62,10 @@ export function boardFolder(folder: string): BoardFolder {
 export function refresh(board: BoardFolder, warn: (text: string) => void): string {
   const { path, branch, busy, exclude } = board;
   const main = join(path, '..', '..');
-  repair(main, path);
-  if (existsSync(path)) checkPlace(path);
+  if (existsSync(path)) {
+    checkPlace(path);
+    if (!repair(main, path)) throw new Error(`Git does not know ${path}, the folder of Guild. Move it away`);
+  }
   const interrupted = existsSync(busy) && existsSync(path);
   if (existsSync(path) && !interrupted) checkFiles(path);
   // Without a connection, the folder stays as the last known version.
@@ -157,9 +160,28 @@ export function revisionOf(folder: string, reference: string): string | undefine
   }
 }
 
-/** Git writes absolute paths in a worktree, and they are wrong after the clone moves to another folder. */
-export function repair(main: string, path: string): void {
-  if (existsSync(join(path, '.git')) && !revisionOf(path, 'HEAD')) git(main, 'worktree', 'repair', path);
+/**
+ * Git writes absolute paths in a worktree. After the clone moves they are wrong, and in a copy of the clone they
+ * are those of the other one. Returns whether the folder belongs to this clone.
+ */
+export function repair(main: string, path: string): boolean {
+  const belongs = (): boolean => commonOf(path) === commonOf(main) && revisionOf(path, 'HEAD') !== undefined;
+  if (belongs()) return true;
+  try {
+    git(main, 'worktree', 'repair', path);
+  } catch {
+    // Git has no data of that worktree.
+  }
+  return belongs();
+}
+
+function commonOf(folder: string): string | undefined {
+  try {
+    // The same folder can have two names, such as the short ones of Windows.
+    return realpathSync.native(git(folder, 'rev-parse', '--path-format=absolute', '--git-common-dir').trim());
+  } catch {
+    return undefined;
+  }
 }
 
 /** The files of the board that exist: the configuration and the folder of the tasks. */
@@ -246,8 +268,7 @@ function isAlive(pid: number): boolean {
 
 /** In a folder that is not a worktree, Git would act on the main checkout. */
 function checkPlace(path: string): void {
-  const root = existsSync(join(path, '.git')) ? repositoryOf(path).current : undefined;
-  if (root !== undefined && relative(root, path) === '') return;
+  if (existsSync(join(path, '.git'))) return;
   throw new Error(`${path} is the folder of Guild for the board, and it has something else. Move it away`);
 }
 

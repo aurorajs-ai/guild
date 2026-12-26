@@ -66,14 +66,13 @@ export function prepareOpenBoard(folder: string): OpenBoard {
     common,
     lock: join(common, 'guild-open-board.lock'),
   };
-  withLock(board, () => {
+  withOwnLock(board, () => {
     const { path } = board;
     if (existsSync(path)) {
       if (!existsSync(join(path, '.git'))) {
         throw new Error(`${path} is the folder of Guild for the open board, and it has something else. Move it away`);
       }
-      repair(main, path);
-      if (revisionOf(main, BASE) && editedFiles(board).length > 0) return;
+      if (repair(main, path) && revisionOf(main, BASE) && editedFiles(board).length > 0) return;
       const notice = putAside(board);
       if (notice) board.notice = notice;
     }
@@ -97,7 +96,7 @@ export function prepareOpenBoard(folder: string): OpenBoard {
 
 /** Shares what was edited in the folder and brings what is new. It never loses a text. */
 export function syncOpenBoard(board: OpenBoard, moments: Moments = {}): Report {
-  return withLock(board, () => {
+  return withOwnLock(board, () => {
     const { path, branch } = board;
     const notices: string[] = [];
     // Another board of this clone can have put the folder aside.
@@ -128,9 +127,11 @@ export function syncOpenBoard(board: OpenBoard, moments: Moments = {}): Report {
       }
 
       const theirTree = boardTree(board, path, remote);
+      const scope = scopeOf(path, remote);
       const { accepted, refused, renumbered } = combine(base, ours, versionOf(path, theirTree), {
         read: (blob) => git(path, 'cat-file', 'blob', blob),
         write: (text) => git(path, { input: text }, 'hash-object', '-w', '--stdin').trim(),
+        isInside: (file) => scope.some((name) => file === name || file.startsWith(`${name}/`)),
       });
       const pending: Pending = {
         commit: commitOn(board, remote, accepted),
@@ -166,6 +167,14 @@ export function syncOpenBoard(board: OpenBoard, moments: Moments = {}): Report {
       notices.push(...finish(board, pending));
       return { shared: true, notices };
     }
+  });
+}
+
+/** Only the open board uses these references, so a lock that is there is of a Git that was interrupted. */
+function withOwnLock<T>(board: OpenBoard, action: () => T): T {
+  return withLock(board, () => {
+    for (const reference of [BASE, REMOTE]) rmSync(join(board.common, `${reference}.lock`), { force: true });
+    return action();
   });
 }
 
@@ -233,18 +242,28 @@ function finish(board: OpenBoard, pending: Pending): string[] {
   );
   const place = join(common, 'guild-board.kept', String(Date.now()));
   const moved = new Map<string, string[]>();
-  for (const file of incoming) {
-    const own = now.get(file)?.blob;
-    if (own === next.get(file)?.blob) continue;
-    const isRefused = refused.includes(file);
-    if (!isRefused && (own ?? '') === (read.get(file)?.blob ?? (own && lower.get(file.toLowerCase())) ?? '')) continue;
-    const copies = moved.get(idOf(file)) ?? [];
-    moved.set(idOf(file), copies);
-    if (own === undefined) continue;
+  const keep = (file: string): void => {
     const copy = join(place, file);
     mkdirSync(dirname(copy), { recursive: true });
     cpSync(join(path, file), copy);
-    copies.push(copy);
+    moved.set(idOf(file), [...(moved.get(idOf(file)) ?? []), copy]);
+  };
+  const appeared = [...now.keys()].filter((file) => !read.has(file) && !next.has(file));
+  const replaced: string[] = [];
+  for (const file of incoming) {
+    const own = now.get(file)?.blob;
+    if (own === undefined && read.has(file)) {
+      // It has a new title since the folder was read. If it stayed, it would look like another task.
+      const others = appeared.filter((other) => idOf(other) === idOf(file) && !replaced.includes(other));
+      others.forEach(keep);
+      replaced.push(...others);
+      if (others.length > 0) continue;
+    }
+    if (own === next.get(file)?.blob) continue;
+    const isRefused = refused.includes(file);
+    if (!isRefused && (own ?? '') === (read.get(file)?.blob ?? (own && lower.get(file.toLowerCase())) ?? '')) continue;
+    if (own === undefined) moved.set(idOf(file), moved.get(idOf(file)) ?? []);
+    else keep(file);
   }
   for (const [id, copies] of moved) {
     const yours = copies.length > 0 ? `, and yours is in ${copies.join(', ')}` : '';
@@ -253,7 +272,7 @@ function finish(board: OpenBoard, pending: Pending): string[] {
   // If the next lines fail, the notices are not lost.
   if (moved.size > 0) writeFileSync(pendingFile(board), JSON.stringify(pending));
 
-  for (const file of incoming) if (!next.has(file)) rmSync(join(path, file), { force: true });
+  for (const file of [...incoming, ...replaced]) if (!next.has(file)) rmSync(join(path, file), { force: true });
   checkout(board, target, incoming.filter((file) => next.has(file)));
   git(path, 'update-ref', BASE, target);
   rmSync(pendingFile(board), { force: true });
