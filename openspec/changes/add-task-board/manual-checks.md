@@ -57,3 +57,6 @@ A program made random edits in two clones with a local remote during 38 seconds,
 the end, 124 edits of text and 52 interruptions with `kill -9`. No number was repeated, no task was shared twice and each
 text was in the main branch or in the folder of kept versions. The first version of the code failed the same program.
 An earlier run found a new title that was taken for a new task, and it has a test now. macOS only.
+
+2026-12-27, macOS, Backlog.md 2.1.0, the same private repository: `guild board` opened in a terminal in 2.6 seconds with
+the tasks of `main` and closed with `q`. A question and its answer, written with `guild board run`, reached `main`.
