@@ -57,3 +57,6 @@ A program made random edits in two clones with a local remote during 38 seconds,
 the end, 124 edits of text and 52 interruptions with `kill -9`. No number was repeated, no task was shared twice and each
 text was in the main branch or in the folder of kept versions. The first version of the code failed the same program.
 An earlier run found a new title that was taken for a new task, and it has a test now. macOS only.
+
+2026-12-27, macOS, Ghostty, opened by the owner with `claude-workspace` from its pull request: in the trial project it
+opened `guild board` with its three tasks, and in a project without Guild it opened the board of that project.

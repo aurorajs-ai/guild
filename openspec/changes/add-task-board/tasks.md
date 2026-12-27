@@ -22,9 +22,9 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 4. Open board
 
-- [ ] 4.1 Add `guild board` and its option `--web`; verify with tests on the three systems an edit that is shared, one that meets another version, a new task with a number that was taken and a change of Claude while the board is open
+- [x] 4.1 Add `guild board` and its option `--web`; verify with tests on the three systems an edit that is shared, one that meets another version, a new task with a number that was taken and a change of Claude while the board is open
 - [x] 4.2 Check in a terminal and in a browser the filters by assignee and by label, an edit, and that a change from outside appears; verify that `manual-checks.md` holds the result
-- [ ] 4.3 Make `claude-workspace` start `guild board` in a project with Guild, in a pull request of its repository; verify by opening it in the trial project and in one without Guild
+- [x] 4.3 Make `claude-workspace` start `guild board` in a project with Guild, in a pull request of its repository; verify by opening it in the trial project and in one without Guild
 
 ## 5. Method
 
