@@ -63,11 +63,13 @@ With several repositories, wait until all of them can be merged, and respect the
    leave it and say so.
 2. Run `npx --no guild prune --yes` in each repository. The yes includes it, so do not ask again. It removes every
    branch that was already merged, with its worktree.
-3. If this session works in a worktree of the repository, run it from there: the command keeps the worktree where it
+3. If the change has a task, run `npx --no guild board sync` once. It moves to Done the tasks whose pull request was
+   merged.
+4. If this session works in a worktree of the repository, run it from there: the command keeps the worktree where it
    runs. Tell the person that this one stays, and that the same command in the main checkout removes it later.
-4. If a part fails, say which one and its error. Do not repeat the merge.
+5. If a part fails, say which one and its error. Do not repeat the merge.
 
 ## 5. Tell the person
 
-Say that it is merged and what was removed. If something failed on the way, give for each failure its cause and its
+Say that it is merged, what was removed and which task is Done. If something failed on the way, give for each failure its cause and its
 correction.

@@ -1,7 +1,7 @@
 ---
 name: guild-pull-request
 description: Verify a finished change for the last time, write its description with the record of Guild, open its pull request, and merge it if the person says yes. Use at the end of every change of any size, to update an open pull request after a correction, and when the person asks to merge it.
-allowed-tools: Bash(npx --no guild prune:*)
+allowed-tools: Bash(npx --no guild prune:*), Bash(npx --no guild board sync)
 ---
 
 # Pull request
@@ -29,12 +29,13 @@ Write it in `project.language`, to a file in the temporary folder. Leave that fi
 
 ## 3. The record
 
-Always these five lines, in this order. Their names stay in English, because a program can look for them. What
+Always these six lines, in this order. Their names stay in English, because a program can look for them. What
 follows each name is in `project.language`.
 
 ```markdown
 ## Guild
 
+- **Task:** T-12.
 - **Size:** medium. Several files, no new architecture.
 - **Specification:** none. @ana chose to go without it.
 - **Tests:** 6 new, each one failed first. The whole suite passes.
@@ -42,6 +43,7 @@ follows each name is in `project.language`.
 - **Security:** the change does not touch the surface.
 ```
 
+- **Task**: its identifier; or that a minor change has none; or that the project has no board.
 - **Size**: the size and its reason.
 - **Specification**: the folder where it is archived; or that a minor change has none; or that there is none and who
   decided it.

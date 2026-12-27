@@ -87,6 +87,12 @@ describe('guild init with an answers file', () => {
       statuses: ['To Do', 'Queued', 'In Progress', 'Blocked', 'Done'],
       auto_commit: false,
       check_active_branches: false,
+      // Backlog.md 1, which a developer can have as a server of Claude Code, writes them when a session starts.
+      max_column_width: 80,
+      auto_open_browser: true,
+      default_port: 6420,
+      bypass_git_hooks: false,
+      active_branch_days: 30,
     });
     expect(report.board).toBe(true);
     expect(backlog(['task', 'create', 'One', '--plain'], shop).out).toContain('T-1');
