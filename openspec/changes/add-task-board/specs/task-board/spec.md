@@ -91,6 +91,10 @@ Guild MUST NOT run a program that the settings or the tasks of the remote contai
 - **WHEN** the settings of the team have an editor, and a person without one opens a task in the editor from the board
 - **THEN** Guild does not run the editor of the settings
 
+#### Scenario: Address of the web board
+- **WHEN** the settings of the team say an address for the web board
+- **THEN** the web board only listens on the computer of the person
+
 ### Requirement: Texts of several lines
 `guild board run` SHALL take from the input the text of an option whose value is `-`, on the three systems.
 

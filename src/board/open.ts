@@ -92,8 +92,10 @@ export async function openBoard(
   }
 }
 
-function backlogBoard(web: boolean): string[] {
-  return [process.execPath, programOf('backlog.md', 'backlog', 'Backlog.md'), web ? 'browser' : 'board'];
+export function backlogBoard(web: boolean): string[] {
+  // Who reaches the web board can read the files of the project, so the settings of the team do not say its address.
+  const args = web ? ['browser', '--host', '127.0.0.1'] : ['board'];
+  return [process.execPath, programOf('backlog.md', 'backlog', 'Backlog.md'), ...args];
 }
 
 /** Changes when a file of the board changes, without a question to Git. */

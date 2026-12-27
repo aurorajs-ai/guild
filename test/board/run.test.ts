@@ -152,6 +152,21 @@ describe('guild board run', { timeout: 60_000 }, () => {
     expect(boardEnvironment().EDITOR).toBe('code --wait');
   });
 
+  it.each(['backlog', 'backlog/docs/other'])('does not use a board with a Git repository inside, in %s', (place) => {
+    board(luis, ['task', 'create', 'One']);
+    git(luis, 'pull', '--quiet', 'origin', 'main');
+    write(join(luis, 'backlog.config.yml'), CONFIG.replace(/auto_commit:.*/, 'auto_commit: true'));
+    // Git takes a folder with these names as a repository, and its settings can have programs.
+    write(join(luis, place, 'HEAD'), 'ref: refs/heads/main\n');
+    write(join(luis, place, 'config'), '[core]\n\tbare = false\n\tworktree = .\n\tfsmonitor = "echo run > ran; false"\n');
+    write(join(luis, place, 'objects/keep'), '');
+    write(join(luis, place, 'refs/keep'), '');
+    commitAll(luis);
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(() => board(ana, ['task', 'edit', '1', '-s', 'Done'])).toThrow(/HEAD/);
+  });
+
   it('does not follow a link in place of a task', () => {
     // Windows needs a permission to create a link, and Git can write one without it.
     const blob = git(luis, 'rev-parse', 'HEAD:app.js').trim();

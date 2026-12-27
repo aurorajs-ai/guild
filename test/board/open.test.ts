@@ -1,7 +1,9 @@
+import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { createServer, type AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { openBoard } from '../../src/board/open.js';
+import { backlogBoard, openBoard } from '../../src/board/open.js';
 import { prepareOpenBoard, syncOpenBoard, type OpenBoard } from '../../src/board/open-folder.js';
 import { backlog, runOnBoard } from '../../src/board/run.js';
 import { commitAll, git, read, temporaryFolder, write } from '../install/project.js';
@@ -661,6 +663,34 @@ process.exit(3);
     // The last edit was made just before it closed.
     expect(git(remote, 'show', `main:${TASK}`)).toContain('title: Last');
     expect(text).toBe('');
+  });
+
+  it('opens the web board only for this computer, also when the settings of the team say another address', async () => {
+    const port = await new Promise<number>((done) => {
+      const server = createServer().listen(0, '127.0.0.1', () => {
+        const { port } = server.address() as AddressInfo;
+        server.close(() => done(port));
+      });
+    });
+    const settings = CONFIG.replace(/auto_open_browser:.*|default_port:.*/g, '');
+    write(join(ana, 'backlog.config.yml'), `${settings}\nauto_open_browser: false\ndefault_port: ${port}\nbrowser_hostname: "::1"\n`);
+    const [program, ...args] = backlogBoard(true);
+    const child = spawn(program!, args, { cwd: ana, stdio: 'ignore' });
+    const closed = new Promise((done) => child.on('exit', done));
+    try {
+      const limit = Date.now() + 30_000;
+      let answer: number | undefined;
+      while (answer === undefined && Date.now() < limit) {
+        await new Promise((done) => setTimeout(done, 200));
+        answer = await fetch(`http://127.0.0.1:${port}`).then(({ status }) => status, () => undefined);
+      }
+      expect(answer).toBe(200);
+    } finally {
+      // On Windows, it would leave the program that Backlog.md starts.
+      if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f']);
+      else child.kill();
+      await closed;
+    }
   });
 
   it('says at the end what was not shared', async () => {

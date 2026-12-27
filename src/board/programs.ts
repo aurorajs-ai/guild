@@ -29,6 +29,10 @@ export function refusePrograms(folder: string, revision: string): void {
   const link = files.find(({ mode }) => !mode.startsWith('100'));
   if (link) throw refused(`${link.file} is a link and not a file`);
 
+  // Git takes a folder with that file as a repository, and runs the programs of its settings.
+  const inner = files.find(({ file }) => /(^|\/)HEAD$/i.test(file));
+  if (inner) throw refused(`${inner.file} makes a Git repository inside the board`);
+
   const texts = files.filter(({ file }) => isTask(file) || isSettings(file));
   const converted = convertedFile(folder, revision, texts);
   if (converted) throw refused(`${converted.file} has ${converted.name} in .gitattributes`);

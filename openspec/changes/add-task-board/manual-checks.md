@@ -147,6 +147,7 @@ and a task whose label is too small. All of them passed. The tests are in `test/
 | Tests of the project | `board/run`: has only the files of the board in its folder |
 | Description of two lines | `packed`: keeps a text of several lines |
 | Editor in the settings | `board/run`: does not take the editor from the settings of the team |
+| Address of the web board | `board/open`: opens the web board only for this computer |
 | Program in a task | `board/run`: does not run a program that another person wrote; `board/open`: does not bring a task that runs a program |
 | Two tasks at the same time | `board/run`: gives another number to the task that is shared later; `board/open`: the same in an open board |
 | Two decisions at the same time | `board/open`: gives another number to a new decision |
