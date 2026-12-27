@@ -22,8 +22,8 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 4. Start and proof
 
-- [ ] 4.1 Add `guild start`; verify with tests on the three systems the ports as arguments and as variables, a command that does not apply, and two copies that answer at the same time
-- [ ] 4.2 Add `guild worktree try`; verify with tests each scenario of "Proof of the preparation", the interruption included, and that no process remains
+- [x] 4.1 Add `guild start`; verify with tests on the three systems the ports as arguments and as variables, a command that does not apply, and two copies that answer at the same time
+- [x] 4.2 Add `guild worktree try`; verify with tests each scenario of "Proof of the preparation", the interruption included, and that no process remains
 
 ## 5. Main checkout and session
 

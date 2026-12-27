@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,6 +24,8 @@ let luis: string;
 beforeEach(() => {
   folder = temporaryFolder();
   ({ ana, luis } = boardProject(folder));
+  // `git` of the tests has this value, and each Git must read the files in the same way.
+  for (const clone of [ana, luis]) git(clone, 'config', 'core.autocrlf', 'false');
   // Guild adds this rule to the `.gitignore` of a project.
   write(join(luis, '.git/info/exclude'), '/.claude/worktrees/\n');
 });
@@ -52,6 +54,18 @@ describe('the main checkout', { timeout: 60_000 }, () => {
 
     expect(read(luis, TASK)).toMatch(/^assignee:\n {2}- '@luis'$/m);
     expect(git(luis, 'status', '--porcelain')).toBe('');
+  });
+
+  it('has no change of a person when Git writes the line endings of Windows', () => {
+    git(luis, 'config', 'core.autocrlf', 'true');
+    board(ana, 'task', 'create', 'One');
+    session(luis);
+    board(ana, 'task', 'edit', 'T-1', '--assignee', '@luis');
+
+    expect(session(luis)?.main).toBeUndefined();
+
+    expect(read(luis, TASK)).toMatch(/^assignee:\r\n {2}- '@luis'\r$/m);
+    expect(execFileSync('git', ['status', '--porcelain'], { cwd: luis, encoding: 'utf8' })).toBe('');
   });
 
   it('has the change of its own command', () => {
