@@ -161,7 +161,7 @@ starts. It works in projects with one repository.
 | "Write down for later: filter the orders" | Writes the task with its size, its criteria and its open questions. It starts nothing |
 | "Let's do the daily meeting" | Gives the state, asks the open questions one at a time, writes each answer and assigns the tasks |
 | "Which doubts do my tasks have?" | Lists the open questions of your tasks |
-| "Let's work on T-12" | Puts the task in progress for you and works in the branch `task/t-12` |
+| "Let's work on T-12" | Puts the task in progress for you and works in the branch `task/t-12`. After the review, marks the criteria that the reviewer confirmed |
 
 A medium or complex request that you want now also gets a task. A minor one does not. If you say that Marta must answer
 a question, the task stays blocked until that answer arrives, or until you say that the task no longer waits for Marta.
