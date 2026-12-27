@@ -168,3 +168,54 @@ ${Object.entries(repos).map(([id, path]) => `  - { id: ${id}, path: ${path}, own
     }
   });
 });
+
+describe('the board of a project with one repository', () => {
+  it('is shared between two clones and reaches a real session', () => {
+    const ana = repository(join(folder, 'ana'));
+    const luis = join(folder, 'luis');
+    const remote = join(folder, 'remote.git');
+    const answers = join(folder, 'board.yaml');
+    write(
+      answers,
+      `schema: 1
+project: { name: shop, lead: ana }
+team:
+  - { id: ana, name: Ana, github: ana-dev }
+  - { id: luis, name: Luis, github: luis-dev }
+repos:
+  - { id: shop, path: ., owner: ana }
+`,
+    );
+    git(ana, 'symbolic-ref', 'HEAD', 'refs/heads/main');
+    install(ana);
+    write(join(ana, '.gitignore'), 'node_modules/\n');
+    done(ana, `npx --no guild init --answers "${answers}"`);
+    completeProfile(ana);
+    commitAll(ana);
+    git(folder, 'init', '--quiet', '--bare', '--initial-branch=main', remote);
+    git(ana, 'remote', 'add', 'origin', remote);
+    git(ana, 'push', '--quiet', '--set-upstream', 'origin', 'main');
+    git(folder, 'clone', '--quiet', remote, luis);
+    done(luis, 'npm ci --no-audit --no-fund');
+    done(ana, 'npx --no guild identity ana');
+    done(luis, 'npx --no guild identity luis');
+
+    done(ana, 'npx --no guild board run task create "Filter orders"');
+    done(ana, 'npx --no guild board run task ask 1 "Does a partly paid order count?"');
+    const refused = run(luis, 'npx --no guild board start T-1');
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain('has an open functional question');
+    done(luis, 'npx --no guild board run task answer 1 1 "Yes" --author Marta');
+    done(luis, 'npx --no guild board start T-1');
+
+    const task = done(ana, 'npx --no guild board run task view 1 --plain');
+    expect(task).toContain('In Progress');
+    expect(task).toContain('@luis');
+    for (const clone of [ana, luis]) expect(git(clone, 'status', '--porcelain')).toBe('');
+
+    const { skills, context } = session(luis);
+    expect(skills).toEqual(expect.arrayContaining(['guild-task', 'guild-daily']));
+    expect(context).toContain('id: T-1');
+    expect(context).toContain('title: Filter orders');
+  });
+});

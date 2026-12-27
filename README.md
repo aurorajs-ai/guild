@@ -151,19 +151,29 @@ merged pull request, or when it is in use. A branch that receives pull requests 
 
 ## Board
 
-The tasks of a project with one repository are [Backlog.md](https://github.com/MrLesk/Backlog.md) files in its main
-branch. To read or change them from any branch:
+The board holds the tasks of the team, who has each one, and the questions that somebody must answer before the work
+starts. It works in projects with one repository.
 
-```sh
-npx --no guild board run task list --plain
-npx --no guild board run task create "Filter orders" -d "Only the orders that are not paid"
-```
+### With Claude
 
-Guild runs its fixed version of Backlog.md on the last version of `origin`, and commits and pushes the change to the
-main branch in the same command. It works in `.guild/board/`, a folder that Git ignores, so your branch and your files
-stay as they are. If the change cannot be shared, it is not made.
+| You say | Claude does |
+|---|---|
+| "Write down for later: filter the orders" | Writes the task with its size, its criteria and its open questions. It starts nothing |
+| "Let's do the daily meeting" | Gives the state, asks the open questions one at a time, writes each answer and assigns the tasks |
+| "Which doubts do my tasks have?" | Lists the open questions of your tasks |
+| "Let's work on T-12" | Puts the task in progress for you and works in the branch `task/t-12` |
 
-To open the board, in the terminal or in the browser:
+A medium or complex request that you want now also gets a task. A minor one does not. If you say that Marta must answer
+a question, the task stays blocked until that answer arrives, or until you say that the task no longer waits for Marta.
+
+An answer can be a rule for later work, such as how prices are shown. Claude then asks whether it is one, and with a yes
+it records a decision that the next tasks follow.
+
+The skills are `guild-task` and `guild-daily`.
+
+### Open it
+
+In the terminal or in the browser:
 
 ```sh
 npx --no guild board
@@ -174,26 +184,49 @@ While it is open, it shows the changes of the team and shares each edit in a few
 change the same task at the same time, the board keeps the version that was shared first and says where yours is. In a
 narrow terminal, the cards can hide who has the task: use a wide one, the search `@name` or `--web`.
 
+### With commands
+
+The tasks are [Backlog.md](https://github.com/MrLesk/Backlog.md) files in the main branch. To read or change them from
+any branch:
+
+```sh
+npx --no guild board run task list --plain
+npx --no guild board run task create "Filter orders" -d "Only the orders that are not paid"
+npx --no guild board run task ask T-1 "Does a partly paid order count as not paid?"
+npx --no guild board run task answer T-1 1 "Yes" --author Marta
+npx --no guild board run task edit T-1 --assignee @ana
+```
+
+Guild runs its fixed version of Backlog.md on the last version of `origin`, and commits and pushes the change to the
+main branch in the same command. It works in `.guild/board/`, a folder that Git ignores, so your branch and your files
+stay as they are. If the change cannot be shared, it is not made.
+
+Do not use a global `backlog` program or its MCP server in the project: they write in the copy of your branch, and
+nobody else sees it.
+
 To start a task, and to end those whose pull request was merged:
 
 ```sh
-npx --no guild board start T-12
+npx --no guild board start T-1
 npx --no guild board sync
 ```
 
-`start` puts the task in progress for you, and its branch must be `task/t-12`. It refuses a finished task and one with
-a question that nobody has answered. If the task is of another person, it asks for `--take`. `sync` moves a task to Done when
-GitHub says that the pull request of its branch was merged to the main branch after the last start. A pull request
-from a fork does not count. It also runs when
-a session starts, and then Claude receives the folder of the current tasks and the ones that you have in progress.
+`start` puts the task in progress for you, and its branch must be `task/t-1`. It refuses a finished task and one with
+a question that nobody has answered. If the task is of another person, it asks for `--take`.
+
+`sync` moves a task to Done when GitHub says that the pull request of its branch was merged to the main branch after the
+last start. A pull request from a fork does not count. It also runs when a session starts, and then Claude receives the
+folder of the current tasks and the ones that you have in progress.
+
+### What it needs
 
 `guild init` creates the board, and its settings must be in the main branch before the first task. An existing board
 needs the statuses To Do, Queued, In Progress, Blocked and Done, with Done as the last one: `guild check` says which
 ones are missing.
 
 The team must be able to push to the main branch without a pull request, and `guild check` says when GitHub reports it
-as protected. The commits have `[skip ci]`, so GitHub
-Actions does not run for them, and they do not run the Git hooks of the project.
+as protected. The commits have `[skip ci]`, so GitHub Actions does not run for them, and they do not run the Git hooks
+of the project.
 
 ## Update
 
