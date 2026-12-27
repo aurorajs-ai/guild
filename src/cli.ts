@@ -20,6 +20,8 @@ import { prune } from './prune.js';
 import { sessionContext } from './session-context.js';
 import { answer, next, postpone, skip, verify } from './setup/interview.js';
 import { addWorktree } from './worktree/add.js';
+import { startApplication } from './worktree/start.js';
+import { tryWorktree } from './worktree/try.js';
 
 const USAGE = `Usage: guild <command> [options]
 
@@ -43,6 +45,8 @@ Commands:
     start <task> [--take]     Put a task in progress for you; --take, also if it is of another person
     sync                      Bring the changes and end the tasks whose pull request was merged
   worktree add <branch>  Create the worktree of a branch, or prepare the one that it has, and print its folder
+    try                    Prove the preparation, the tests and the start in a temporary worktree
+  start      Start the application with the ports of this checkout
   prune      List the branches and worktrees of this repository whose pull request was merged
     --yes             Remove them, with their remote branches, and update the main branch
 
@@ -68,6 +72,7 @@ const COMMANDS: Record<string, Command> = {
   openspec: (args) => runOpenSpec(args, process.cwd()),
   board: runBoard,
   worktree: runWorktree,
+  start: runStart,
   prune: runPrune,
   // Used by `.guild/bootstrap.mjs`, so the help does not name it.
   'session-start': runSessionStart,
@@ -244,10 +249,16 @@ function developerIn(folder: string): Developer {
 function runWorktree([action, ...args]: string[], output: Output): Promise<number> {
   const { positionals } = parseArgs({ args, options: {}, allowPositionals: true });
   const [branch] = positionals;
+  if (action === 'try' && positionals.length === 0) return tryWorktree(process.cwd(), output);
   if (action !== 'add' || branch === undefined || positionals.length > 1) {
-    throw new Error('Usage: guild worktree add <branch>');
+    throw new Error('Usage: guild worktree add <branch> | try');
   }
   return addWorktree(process.cwd(), branch, output);
+}
+
+function runStart(args: string[], output: Output): Promise<number> {
+  parseArgs({ args, options: {} });
+  return startApplication(process.cwd(), output);
 }
 
 function runPrune(args: string[], output: Output): number {

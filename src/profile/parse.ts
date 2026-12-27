@@ -82,7 +82,7 @@ const IDENTIFIER = /^[a-z0-9][a-z0-9-]*$/i;
 /** Windows does not tell small letters from capitals in a variable. */
 const VARIABLE = /^[A-Z_][A-Z0-9_]*$/;
 /** Place for a port in the start command. `${NAME}` belongs to the shell. */
-const PLACE = /(?<!\$)\{(\w+)\}/g;
+export const PLACE = /(?<!\$)\{(\w+)\}/g;
 
 /** Reads a profile. Values without an answer are accepted; anything invalid throws `ProfileError`. */
 export function parseProfile(text: string): Profile {

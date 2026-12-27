@@ -1,6 +1,13 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { delimiter } from 'node:path';
 import type { Readable } from 'node:stream';
+
+export interface RunOptions {
+  /** Variables that the command also receives. */
+  variables?: NodeJS.ProcessEnv;
+  /** Receives the process, which then has its own group, so that `stopTree` can end everything that it started. */
+  onStart?: (child: ChildProcess) => void;
+}
 
 /**
  * Runs a command of the profile in the shell of the system, because the project wrote it for that shell,
@@ -10,15 +17,19 @@ export function runCommand(
   command: string,
   folder: string,
   { out, err }: { out(text: string): void; err(text: string): void },
+  { variables, onStart }: RunOptions = {},
 ): Promise<{ started: boolean; exitCode: number }> {
   return new Promise((resolve, reject) => {
     // Without input, a command that asks something ends instead of waiting forever.
     const child = spawn(command, {
       cwd: folder,
-      env: environment(),
+      env: { ...environment(), ...variables },
       shell: true,
+      // Windows would open a window, and there `taskkill` finds the processes without a group.
+      detached: onStart !== undefined && process.platform !== 'win32',
       stdio: ['ignore', 'pipe', 'pipe'],
     });
+    onStart?.(child);
     let errors = '';
     const show = (stream: Readable, write: (text: string) => void): void => {
       stream.setEncoding('utf8').on('data', write);
@@ -45,7 +56,7 @@ export function runCommand(
  * The environment without what `npx` adds for Guild. Its programs and options belong to the repository where
  * Guild runs, and the command must also work without them.
  */
-function environment(): NodeJS.ProcessEnv {
+export function environment(): NodeJS.ProcessEnv {
   const added = /[\\/](node_modules[\\/]\.bin|node-gyp-bin)[\\/]?$/;
   const env = { ...process.env };
   for (const [name, value = ''] of Object.entries(env)) {

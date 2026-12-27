@@ -2,14 +2,15 @@ import { join } from 'node:path';
 import { commitAll, git, repository, write } from '../install/project.js';
 
 export interface Values {
-  /** YAML of `worktree.prepare`, of `ports` and of `commands.start`. */
+  /** YAML of `worktree.prepare`, of `ports`, of `commands.start` and of `commands.test`. */
   prepare?: string;
   ports?: string;
   start?: string;
+  test?: string;
 }
 
 /** Text of a profile with one repository. */
-export function profileWith({ prepare, ports, start }: Values = {}): string {
+export function profileWith({ prepare, ports, start, test }: Values = {}): string {
   return `schema: 1
 repos:
   - id: shop
@@ -17,7 +18,8 @@ repos:
     branch: main
 ${prepare === undefined ? '' : `    worktree: { prepare: ${prepare} }\n`}${
     ports === undefined ? '' : `    ports: ${ports}\n`
-  }${start === undefined ? '' : `    commands: { start: ${start} }\n`}`;
+  }    commands: { start: ${start ?? 'null'}, test: ${test ?? 'null'} }
+`;
 }
 
 /** Creates a clone in the main branch, with its remote. */
