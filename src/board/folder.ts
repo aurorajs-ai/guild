@@ -348,14 +348,21 @@ export interface GitOptions {
   /** File that Git uses in place of the index of the folder. */
   index?: string;
   input?: string;
+  /** With `latin1`, each letter of the answer is one byte. */
+  encoding?: 'utf8' | 'latin1';
 }
 
 /** Runs Git until a moment, for the commands that wait for the remote. */
-export function runGit(folder: string, args: readonly string[], deadline?: number, { index, input }: GitOptions = {}): string {
+export function runGit(
+  folder: string,
+  args: readonly string[],
+  deadline?: number,
+  { index, input, encoding = 'utf8' }: GitOptions = {},
+): string {
   try {
     return execFileSync('git', ['-c', `core.hooksPath=${join(folder, '.git', 'no-hooks')}`, ...args], {
       cwd: folder,
-      encoding: 'utf8',
+      encoding,
       env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...(index && { GIT_INDEX_FILE: index }) },
       input,
       maxBuffer: 64 * 1024 * 1024,

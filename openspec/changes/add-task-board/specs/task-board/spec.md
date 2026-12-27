@@ -87,6 +87,10 @@ Guild MUST NOT run a program that the settings or the tasks of the remote contai
 - **WHEN** another person shares a task with `onStatusChange`
 - **THEN** Guild does not run it, does not use that version of the board and names the file
 
+#### Scenario: Editor in the settings
+- **WHEN** the settings of the team have an editor, and a person without one opens a task in the editor from the board
+- **THEN** Guild does not run the editor of the settings
+
 ### Requirement: Texts of several lines
 `guild board run` SHALL take from the input the text of an option whose value is `-`, on the three systems.
 

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import type { Readable } from 'node:stream';
+import { buffer } from 'node:stream/consumers';
 import type { Output } from '../cli.js';
 import { programOf } from '../package.js';
 import {
@@ -53,8 +54,7 @@ export function runOnBoard(
   if (args.includes('--watch')) {
     throw new Error('"guild board run" does not run a command with --watch, because it does not end');
   }
-  const complete = withInput(args);
-  const code = changeBoard(folder, (place) => program(complete, place), { output });
+  const code = changeBoard(folder, (place) => program(args, place), { output });
   // Backlog.md recommends another way there, and npx cuts that text on Windows.
   if (args.includes('--help') || args.includes('-h')) output.out(INPUT_HELP);
   return code;
@@ -69,12 +69,20 @@ With Guild, give a text of several lines through the input, with - in its place:
 `;
 
 /** Puts the text of the input in the place of "-". On Windows, npx cuts a command at its first line break. */
-function withInput(args: readonly string[]): readonly string[] {
+export async function withInput(args: readonly string[], input: Readable): Promise<readonly string[]> {
   const isInput = (arg: string): boolean => /^(--[a-z-]+=)?-$/.test(arg);
   const places = args.filter(isInput).length;
   if (places === 0) return args;
-  if (places > 1) throw new Error('The input is only one text, so only one option can have "-". Give the others in another command');
-  const text = readFileSync(0, 'utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n').trimEnd();
+  if (places > 1) {
+    throw new Error('The input is only one text, so only one option can have "-". Give the others in another command');
+  }
+  const bytes = await buffer(input);
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replaceAll('\r\n', '\n').trimEnd();
+  } catch {
+    throw new Error('The text of the input is not in UTF-8');
+  }
   if (text.trim() === '') throw new Error('An option has "-", which takes its text from the input, and the input is empty');
   return args.map((arg) => (isInput(arg) ? arg.slice(0, -1) + text : arg));
 }
@@ -205,20 +213,28 @@ export function backlog(args: readonly string[], folder: string): Result {
   const { error, status, stdout, stderr } = spawnSync(
     process.execPath,
     [programOf('backlog.md', 'backlog', 'Backlog.md'), ...args],
-    { cwd: folder, encoding: 'utf8', env: withoutHooks(), input: '', maxBuffer: 64 * 1024 * 1024 },
+    { cwd: folder, encoding: 'utf8', env: boardEnvironment(), input: '', maxBuffer: 64 * 1024 * 1024 },
   );
   if (error) throw error;
   // A signal has no code.
   return { code: status ?? 1, out: stdout, err: stderr };
 }
 
-/** Adds a setting for the commits that Backlog.md makes, after those that the environment already has. */
-export function withoutHooks(): NodeJS.ProcessEnv {
-  const count = Number(process.env.GIT_CONFIG_COUNT ?? 0);
+/**
+ * Environment of Backlog.md. Its commits have no hooks and no signature, and the editor is the one of the person:
+ * without a variable, Backlog.md would run the one that the settings of the team say.
+ */
+export function boardEnvironment(): NodeJS.ProcessEnv {
+  const { EDITOR, VISUAL, GIT_CONFIG_COUNT } = process.env;
+  // After those that the environment already has.
+  const count = Number(GIT_CONFIG_COUNT ?? 0);
   return {
     ...process.env,
-    GIT_CONFIG_COUNT: String(count + 1),
+    EDITOR: EDITOR || VISUAL || (process.platform === 'win32' ? 'notepad' : 'vi'),
+    GIT_CONFIG_COUNT: String(count + 2),
     [`GIT_CONFIG_KEY_${count}`]: 'core.hooksPath',
     [`GIT_CONFIG_VALUE_${count}`]: '.git/no-hooks',
+    [`GIT_CONFIG_KEY_${count + 1}`]: 'commit.gpgsign',
+    [`GIT_CONFIG_VALUE_${count + 1}`]: 'false',
   };
 }

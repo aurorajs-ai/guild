@@ -5,7 +5,7 @@ import type { Output } from '../cli.js';
 import { programOf } from '../package.js';
 import { editedFiles, prepareOpenBoard, syncOpenBoard, type OpenBoard, type Report } from './open-folder.js';
 import { revisionOf } from './folder.js';
-import { withoutHooks } from './run.js';
+import { boardEnvironment } from './run.js';
 
 export interface OpenOptions {
   web: boolean;
@@ -54,7 +54,7 @@ export async function openBoard(
   if (problem) say(`The board can be old. ${problem}`);
 
   const [program, ...args] = command(web);
-  const child = spawn(program!, args, { cwd: board.path, stdio: 'inherit', env: withoutHooks() });
+  const child = spawn(program!, args, { cwd: board.path, stdio: 'inherit', env: boardEnvironment() });
   const closed = new Promise<number>((resolve, reject) => {
     child.on('error', reject);
     // A person who closes the web board with Ctrl+C has not found an error.

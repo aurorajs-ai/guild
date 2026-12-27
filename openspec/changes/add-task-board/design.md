@@ -190,9 +190,14 @@ needed them yet.
 
 Backlog.md can run a program when the status of a task changes. Its text comes from the settings or from the task
 file, and Guild brings both from the remote without a review, also when a session starts. Guild refuses a version of the
-board that has one and names the file. It also refuses what it cannot check: a link in place of a file, and an encoding
-or a filter of Git that would write another text. A team that needs that feature cannot use the board of Guild; nobody has asked
-for it yet.
+board that has one and names the file. It also refuses what it cannot check: a link in place of
+a file, a text in UTF-16, and an encoding or a filter of Git that would write another text. It reads every text of the
+board before each command, which takes 0.13 s with 1,000 tasks. A team that needs that feature cannot use the board of
+Guild; nobody has asked for it yet.
+
+The settings can also have an editor, which the open board runs when a person presses `e` and has no `EDITOR`. Many
+teams have that value, so Guild does not refuse it: it always gives Backlog.md the editor of the person, or `vi`, or
+`notepad` on Windows.
 
 ### 12. Texts of several lines
 

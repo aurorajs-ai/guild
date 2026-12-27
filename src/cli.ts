@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { openBoard } from './board/open.js';
-import { runOnBoard } from './board/run.js';
+import { runOnBoard, withInput } from './board/run.js';
 import { boardForSession, startTask, syncTasks } from './board/state.js';
 import { check } from './check/check.js';
 import { developerOf, setDeveloper, type Developer } from './check/identity.js';
@@ -208,7 +208,9 @@ async function runProfile([action = '', ...args]: string[], output: Output): Pro
 
 function runBoard([action, ...args]: string[], output: Output): number | void | Promise<number> {
   const folder = process.cwd();
-  if (action === 'run') return runOnBoard(args, folder, { output });
+  if (action === 'run') {
+    return withInput(args, process.stdin).then((complete) => runOnBoard(complete, folder, { output }));
+  }
   if (action === 'start') {
     const { values, positionals } = parseArgs({
       args,

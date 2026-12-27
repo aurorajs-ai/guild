@@ -105,6 +105,11 @@ What the rounds corrected:
 In the daily meeting, the first answer was in the main branch before the next message, so a meeting that stops loses
 nothing. An answer for one filter did not become a decision.
 
+After the instruction for texts of several lines changed: later, dependency and start passed three times each, and
+already decided twice; the third session asked about cancelled orders, which nobody had decided. A new case, a task with a
+description and a plan of several lines, with quotes, `$0` and `100%`, passed three times: Claude gave both through the
+input, and the main branch had them complete.
+
 Not checked: these sessions on Linux and Windows, with other models, and with a team that speaks at the same time.
 
 ## 5. Whole path on GitHub
@@ -141,6 +146,7 @@ and a task whose label is too small. All of them passed. The tests are in `test/
 | Unfinished work | `board/run`: does not touch the unfinished work of the developer |
 | Tests of the project | `board/run`: has only the files of the board in its folder |
 | Description of two lines | `packed`: keeps a text of several lines |
+| Editor in the settings | `board/run`: does not take the editor from the settings of the team |
 | Program in a task | `board/run`: does not run a program that another person wrote; `board/open`: does not bring a task that runs a program |
 | Two tasks at the same time | `board/run`: gives another number to the task that is shared later; `board/open`: the same in an open board |
 | Two decisions at the same time | `board/open`: gives another number to a new decision |
