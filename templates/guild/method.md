@@ -34,9 +34,8 @@ Use the `guild-spec` skill for every specification. If a person does not want on
 what is lost and do what they decide.
 
 When the values have `board`, use the `guild-task` skill before the first change of a medium or complex request, and
-when the person names a task, leaves work of any size for later or gives a rule of the product; and `guild-daily` for
-the meeting and the open doubts. Only they change the board: the `backlog` program and its MCP server write in another
-copy.
+when the person names a task, leaves work for later or gives a rule of the product; and `guild-daily` for the meeting
+and the open doubts. Never use the `backlog` program or its MCP server: they write in another copy.
 
 ## 3. Ask for approval when the profile says so
 
