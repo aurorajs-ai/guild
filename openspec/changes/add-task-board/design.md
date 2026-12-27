@@ -91,7 +91,7 @@ shares.
 | Data | Where |
 |---|---|
 | What is wanted, for whom and what was agreed | Description |
-| How to know that it is right | Acceptance criteria |
+| How to know that it is right | Acceptance criteria, marked when a reviewer confirms them |
 | Functional questions | The questions of Backlog.md, each one with its answer |
 | Rules agreed before | Links to decisions of Backlog.md |
 | Tasks that must end first | Dependencies |

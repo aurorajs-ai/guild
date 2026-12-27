@@ -1,6 +1,7 @@
 ---
 name: guild-review
 description: Review a finished change with reviewers that did not write it, check their findings and correct them. Use before the pull request of every medium or complex change, and of a change of any size that touches the security surface of the profile.
+allowed-tools: Bash(npx --no guild board run task:*)
 ---
 
 # Review of a change
@@ -35,7 +36,8 @@ would guide them.
 ```
 Read <absolute path of reviewer.md, beside this file> and follow it.
 
-Request: <the words of the person, complete, with their later answers and decisions>
+Request: <the words of the person, complete, with their later answers and decisions; with a task of the board, also its
+description and its criteria, each one with its number>
 Specification: <absolute path of the folder of the change, or "none">
 Repositories: <for each one: absolute folder, first commit, last commit, and its test command>
 Rules of the project: <architecture.needsApproval and security.surface, with their values>
@@ -71,7 +73,21 @@ step 2 and this line: `Your only subject is the security of these parts: <the pa
 Check its findings as in step 3 and review the corrections as in step 4. Do not open the pull request with a true
 finding that the change adds. If it cannot be corrected, ask the person.
 
-## 6. Keep the result
+## 6. Mark the criteria of the task
+
+If the change has a task, mark in it the criteria that the review confirmed, after the last correction:
+
+1. Read the task again, because somebody can have changed its criteria:
+   `npx --no guild board run task view <id> --plain`.
+2. Mark them with one command: `npx --no guild board run task edit <id> --check-ac 1 --check-ac 3`.
+
+A criterion is confirmed when a reviewer found it present and no true finding is left against it. If it was partial or
+absent and you corrected it, the reviewer of the corrections must find it present. Your opinion and the tests that
+pass do not confirm it. Leave without a mark the ones that no reviewer could check, such as what a person must try, and
+all of them when there was no review.
+
+## 7. Keep the result
 
 The pull request needs these data: how many reviewers there were, how many findings you corrected and discarded
-and why, whether there was a security review and which one, and what nobody could check.
+and why, whether there was a security review and which one, and what nobody could check, with each criterion of the task that
+stays without a mark.

@@ -65,6 +65,22 @@ another one stays in To Do.
 - **WHEN** the daily meeting gives the only answer that a blocked task needed
 - **THEN** the answer is in the task and the task is in To Do, and nobody starts it during the meeting
 
+### Requirement: Confirmed criteria
+Before the pull request, Claude SHALL mark in the task the acceptance criteria that a reviewer confirmed, and only those.
+The pull request SHALL name the ones that stay without a mark.
+
+#### Scenario: Criteria confirmed by the review
+- **WHEN** the review of a task finds its three criteria present
+- **THEN** the three are marked in the board before the merge
+
+#### Scenario: Criterion that only a person can check
+- **WHEN** a criterion asks that a person tries the change, and nobody did
+- **THEN** it stays without a mark and the pull request says so
+
+#### Scenario: Change without a review
+- **WHEN** a person decides that a task goes without a review
+- **THEN** its criteria stay without a mark
+
 ### Requirement: Done after the merge
 A task SHALL move to Done when Guild detects that its pull request was merged, and not before. An open pull request
 stays In Progress. Guild SHALL look for it when a session starts, with `guild board sync` and after a merge that

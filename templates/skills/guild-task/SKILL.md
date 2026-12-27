@@ -88,4 +88,5 @@ continue. When the answer arrives, write it and start the task again.
 
 A task is blocked only when a person must act. One that waits for another task stays in To Do.
 
-A task is Done when its pull request is merged. Guild moves it, so do not do it yourself.
+A task is Done when its pull request is merged. Guild moves it, so do not do it yourself. Its criteria
+are marked in `guild-review`, when a reviewer confirms them, and not before.

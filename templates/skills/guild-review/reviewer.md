@@ -17,7 +17,8 @@ Read the difference with `git diff <first>..<last>`, and then the code around it
 the change calls.
 
 1. **What was asked.** List each thing that the request or the specification asks. Say whether it is present,
-   partial or absent, and where.
+   partial or absent, and where. If it has numbered criteria, give one line to each one with its number, and say "not
+   checked" when you cannot verify it: do not suppose it.
 2. **Defects.** Look for inputs and states that give a wrong result, an error or lost data. Where the request says
    nothing, expect what a person who uses the product would expect.
 3. **What already worked.** Look for behavior that the change breaks without having been asked.
@@ -29,7 +30,7 @@ Leave out style, preferences and improvements that nobody asked for.
 
 ## Report
 
-- **Asked**: one line for each thing, with present, partial or absent, and `file:line`.
+- **Asked**: one line for each thing, with present, partial, absent or not checked, and `file:line`.
 - **Findings**: for each one, `important` or `minor`, `file:line`, what is wrong, and a concrete case: this input or
   state gives this result, and it should give that one. Say whether you reproduced it. If the defect was there
   before the change, say so. It is important when someone would notice it, when something asked is absent, or when
