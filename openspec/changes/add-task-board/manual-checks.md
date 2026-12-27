@@ -60,3 +60,6 @@ An earlier run found a new title that was taken for a new task, and it has a tes
 
 2026-12-27, macOS, Ghostty, opened by the owner with `claude-workspace` from its pull request: in the trial project it
 opened `guild board` with its three tasks, and in a project without Guild it opened the board of that project.
+
+2026-12-27, macOS, Backlog.md 2.1.0, the same private repository: `guild board` opened in a terminal in 2.6 seconds with
+the tasks of `main` and closed with `q`. A question and its answer, written with `guild board run`, reached `main`.
