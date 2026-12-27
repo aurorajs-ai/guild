@@ -28,9 +28,10 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 5. Method
 
+- [ ] 5.0 Use the questions of Backlog.md in `guild board start`, and give another number to a repeated decision; verify with tests on the three systems
 - [ ] 5.1 Record how Claude behaves without the skills in the scenarios of `task-preparation` and `task-lifecycle`; verify that `manual-checks.md` holds each result
 - [ ] 5.2 Write the `guild-task` skill and its lines in `method.md`, within 80 lines; verify in real sessions each scenario of `task-lifecycle` and of the size of a prepared task
-- [ ] 5.3 Write the `guild-daily` skill; verify in real sessions each scenario of `task-preparation`
+- [ ] 5.3 Write the `guild-daily` skill; verify in real sessions each scenario of `task-preparation`, decisions and dependencies included
 - [ ] 5.4 Add the task to the record and the branch `task/<id>`, and synchronize after a merge; verify in real sessions a change with a task and a minor one without it
 
 ## 6. Integration

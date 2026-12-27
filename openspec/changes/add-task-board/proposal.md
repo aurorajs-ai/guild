@@ -15,6 +15,9 @@ question, so that the person who starts a task has none. Today that agreement st
   keeps the size, so starting it does not decide the size again.
 - Prepare each task before anybody starts it: what is wanted and for whom, how to know that it is right, and
   which functional questions are open.
+- Keep the answers that are a rule for later tasks as decisions, which a person accepts, and look for them before
+  asking again.
+- Record which tasks wait for another one, to choose what comes first.
 - Lead the daily meeting: Claude goes through the tasks with open questions and those without an assignee, writes each
   answer with the person who gave it, and assigns.
 - Refuse to start a task with an open functional question, or one of another person without a confirmation.

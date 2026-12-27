@@ -38,12 +38,16 @@ MUST NOT share any of them.
 - **THEN** the change reaches the main branch and the checkout stays as it was
 
 ### Requirement: One number for each task
-Two shared tasks MUST NOT have the same number. When two people create a task at the same time, the one that is
-shared later SHALL receive another number before anybody sees it.
+Two shared tasks MUST NOT have the same number, and neither two decisions. When two people create one at the same time,
+the one that is shared later SHALL receive another number before anybody else sees it.
 
 #### Scenario: Two tasks at the same time
 - **WHEN** Ana and Luis create a task from the same version of the board
 - **THEN** both tasks are shared with different numbers and the first one keeps its own
+
+#### Scenario: Two decisions at the same time
+- **WHEN** Ana and Luis make a decision from an answer, each one in an open board
+- **THEN** both decisions are shared with different numbers, and each question keeps the link to its own
 
 ### Requirement: No text is lost
 When the task that a command edits changed in the remote during the operation, Guild SHALL NOT overwrite it.

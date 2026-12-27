@@ -9,7 +9,6 @@ export interface Task {
   title: string;
   status: string;
   assignees: string[];
-  labels: string[];
   /** Last time that the task moved to In Progress. */
   started?: Date;
   /** Path of its file. */
@@ -49,7 +48,6 @@ function taskIn(file: string): Task | undefined {
     title: String(values.title ?? ''),
     status: String(values.status ?? ''),
     assignees: textsOf(values.assignee),
-    labels: textsOf(values.labels),
     ...(started !== undefined && { started: new Date(started) }),
     file,
   };

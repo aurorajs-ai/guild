@@ -9,9 +9,6 @@ import { backlog, changeBoard, type Result } from './run.js';
 import { settingsHere, settingsInMain } from './settings.js';
 import { branchOf, findTask, isStatus, tasksFolder, tasksIn, type Task } from './tasks.js';
 
-/** Label of a task with a functional question that nobody has answered. */
-const OPEN_QUESTIONS = 'open-questions';
-
 export interface StartOptions {
   developer: Developer;
   /** The person confirmed that the task stops being of its assignee. */
@@ -31,7 +28,7 @@ export function startTask(name: string, folder: string, { developer, take, outpu
     (place) => {
       const task = findTask(tasksIn(place), name);
       if (isStatus(task.status, 'Done')) throw new Error(`${task.id} is finished. New work needs another task`);
-      if (task.labels.some((label) => label.toLowerCase() === OPEN_QUESTIONS)) {
+      if (openQuestions(task, place) > 0) {
         throw new Error(`${task.id} has an open functional question, so nobody can start it. Read it in ${task.file}`);
       }
       const others = task.assignees.filter((assignee) => plain(assignee) !== plain(own));
@@ -55,6 +52,12 @@ export function startTask(name: string, folder: string, { developer, take, outpu
     },
     output,
   );
+}
+
+function openQuestions({ id }: Task, place: string): number {
+  const { code, out, err } = backlog(['task', 'view', id, '--json'], place);
+  if (code !== 0) throw new Error(`Backlog.md could not read ${id}: ${(err || out).trim()}`);
+  return (JSON.parse(out) as { task: { openQuestionCount: number } }).task.openQuestionCount;
 }
 
 const plain = (assignee: string): string => assignee.replace(/^@/, '').toLowerCase();

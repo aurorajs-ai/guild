@@ -83,11 +83,24 @@ describe('guild board start', { timeout: 60_000 }, () => {
   });
 
   it('refuses a task with an open question, and shows where it is', () => {
-    board('task', 'create', 'Filter orders', '-l', 'open-questions');
+    board('task', 'create', 'Filter orders');
+    board('task', 'ask', '1', 'Does a partly paid order count?');
+    board('task', 'ask', '1', 'And a cancelled one?');
+    board('task', 'answer', '1', '2', 'No', '--author', '@ana');
 
     expect(() => start('1')).toThrow(/open functional question[^]*t-1 - Filter-orders\.md/);
 
     expect(task('t-1')).toMatch(/^status: To Do$/m);
+  });
+
+  it('starts a task when its last question has an answer', () => {
+    board('task', 'create', 'Filter orders');
+    board('task', 'ask', '1', 'Does a partly paid order count?');
+    board('task', 'answer', '1', '1', 'Yes', '--author', '@ana');
+
+    start('1');
+
+    expect(task('t-1')).toMatch(/^status: In Progress$/m);
   });
 
   it('refuses a finished task', () => {
@@ -133,16 +146,12 @@ describe('guild board start', { timeout: 60_000 }, () => {
     expect(() => start('11')).toThrow(/no task 11/i);
   });
 
-  it.each([
-    ['an open question in another case', '-l', 'Open-Questions'],
-    ['the name without its sign', '-a', 'Ana'],
-  ])('understands %s', (_, option, value) => {
-    board('task', 'create', 'Filter orders', option, value);
+  it('understands the name without its sign', () => {
+    board('task', 'create', 'Filter orders', '-a', 'Ana');
 
-    if (option === '-l') expect(() => start('1')).toThrow(/open functional question/);
-    else start('1');
+    start('1');
 
-    expect(task('t-1')).toMatch(option === '-l' ? /^status: To Do$/m : /^status: In Progress$/m);
+    expect(task('t-1')).toMatch(/^status: In Progress$/m);
   });
 
   it('finds a number that has zeros before it', () => {
