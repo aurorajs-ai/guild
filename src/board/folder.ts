@@ -33,6 +33,10 @@ export interface BoardFolder {
 }
 
 const LOCK_WAIT = 60_000;
+/** Git needs them to read the files of the board as in any other clone. */
+export const RULES = ['.gitignore', '.gitattributes'];
+/** Only for the commands that need it, so the settings of the repository stay as they are. */
+const SPARSE = ['-c', 'core.sparseCheckout=true', '-c', 'core.sparseCheckoutCone=false'];
 
 /** Finds the folder of the board of a project, from any of its checkouts. It does not create it. */
 export function boardFolder(folder: string): BoardFolder {
@@ -73,21 +77,33 @@ export function refresh(board: BoardFolder, warn: (text: string) => void): strin
   if (interrupted) putAside(board, warn);
   const exists = existsSync(path);
   if (exists) checkCommits(path, commit);
+  const scope = scopeOf(main, commit);
 
   writeFileSync(busy, '');
-  if (exists) {
-    git(path, 'reset', '--quiet', '--hard', commit);
-  } else {
+  if (!exists) {
     hide(exclude, '/.guild/board/');
     // Twice, it accepts a folder that was deleted without telling Git, also while it was being created.
-    git(main, 'worktree', 'add', '--quiet', '--force', '--force', '--detach', path, commit);
+    git(main, 'worktree', 'add', '--quiet', '--force', '--force', '--no-checkout', '--detach', path, commit);
   }
+  moveTo(path, commit, scope);
   return commit;
+}
+
+/**
+ * Leaves the folder as a commit, with only the files of the board. With the code, the tests and the linters of the
+ * project would also run on this copy.
+ */
+function moveTo(path: string, commit: string, scope: readonly string[]): void {
+  const rules = join(git(path, 'rev-parse', '--absolute-git-dir').trim(), 'info', 'sparse-checkout');
+  mkdirSync(dirname(rules), { recursive: true });
+  writeFileSync(rules, [...RULES, ...scope].map((name) => `/${name.replace(/[\\*?[\]#! ]/g, '\\$&')}\n`).join(''));
+  git(path, ...SPARSE, 'reset', '--quiet', '--hard', commit);
 }
 
 /** Leaves the folder as the remote is. If it fails, the next command creates the folder again. */
 export function finish({ path, branch, busy }: BoardFolder): void {
-  git(path, 'reset', '--quiet', '--hard', `refs/remotes/origin/${branch}`);
+  const commit = `refs/remotes/origin/${branch}`;
+  moveTo(path, commit, scopeOf(path, commit));
   git(path, 'clean', '--quiet', '-d', '--force');
   // The rules of the project can ignore the board, and then a task that was not shared would stay.
   const files = boardFiles(path);
@@ -149,6 +165,18 @@ export function tasksFolderIn(settings: string): string | undefined {
     throw new Error(`backlog_directory of ${CONFIG} must be a folder inside the project, and it is "${own}"`);
   }
   return inside;
+}
+
+/** Where a version has the files of the board. */
+export function scopeOf(folder: string, revision: string): string[] {
+  let own: string | undefined;
+  try {
+    own = tasksFolderIn(git(folder, 'show', `${revision}:${CONFIG}`));
+  } catch (error) {
+    if (/backlog_directory/.test((error as Error).message)) throw error;
+    // It has no settings there, or they cannot be read.
+  }
+  return own === undefined ? [CONFIG, 'backlog', '.backlog'] : [CONFIG, own];
 }
 
 /** The commit or the tree of a reference, or undefined when it does not exist. */
@@ -283,13 +311,13 @@ function checkFiles(path: string): void {
 }
 
 function changesIn(path: string): string[] {
-  return git(path, 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=all')
+  return git(path, ...SPARSE, 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=all')
     .split('\0')
     .filter((line) => line !== '')
     .map((line) => ({ status: line.slice(0, 2), file: line.slice(3) }))
     .filter(({ status, file }) => {
       // Git always shows some files as changed because of their line endings, and nobody changed them.
-      return status !== ' M' || git(path, 'diff', '--ignore-cr-at-eol', '--', `:(literal)${file}`) !== '';
+      return status !== ' M' || git(path, ...SPARSE, 'diff', '--ignore-cr-at-eol', '--', `:(literal)${file}`) !== '';
     })
     .map(({ file }) => file);
 }

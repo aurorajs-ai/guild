@@ -72,6 +72,20 @@ describe('the open board', { timeout: 60_000 }, () => {
     expect(read(board.path, 'notes.txt')).toBe('mine');
   });
 
+  it('does not bring a task that runs a program of another person', () => {
+    command(luis, 'task', 'create', 'One');
+    const board = prepareOpenBoard(ana);
+    git(luis, 'pull', '--quiet', 'origin', 'main');
+    write(join(luis, TASK), read(luis, TASK).replace('id: T-1', 'id: T-1\nonStatusChange: "echo run > ran"'));
+    commitAll(luis);
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(syncOpenBoard(board).problem).toContain('onStatusChange');
+    expect(read(board.path, TASK)).not.toContain('onStatusChange');
+    rmSync(board.path, { recursive: true });
+    expect(() => prepareOpenBoard(ana)).toThrow(/onStatusChange/);
+  });
+
   it('makes no commit without an edit', () => {
     const board = prepareOpenBoard(ana);
     const before = git(remote, 'rev-parse', 'main');

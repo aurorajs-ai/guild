@@ -37,6 +37,10 @@ MUST NOT share any of them.
 - **WHEN** the main checkout is on a task branch with uncommitted changes and a task is edited
 - **THEN** the change reaches the main branch and the checkout stays as it was
 
+#### Scenario: Tests of the project
+- **WHEN** the tests or a linter of the project run on every file below its root
+- **THEN** they do not find another copy of the code in the folder of the board
+
 ### Requirement: One number for each task
 Two shared tasks MUST NOT have the same number, and neither two decisions. When two people create one at the same time,
 the one that is shared later SHALL receive another number before anybody else sees it.
@@ -75,6 +79,13 @@ its web board. While it is open, Guild SHALL show the changes of the team and sh
 #### Scenario: Edit that meets another one
 - **WHEN** an edit made in the board meets another version of the same task
 - **THEN** the version of the team stays, the other one is kept in a file and the person is told where it is
+
+### Requirement: No program from the board
+Guild MUST NOT run a program that the settings or the tasks of the remote contain.
+
+#### Scenario: Program in a task
+- **WHEN** another person shares a task with `onStatusChange`
+- **THEN** Guild does not run it, does not use that version of the board and names the file
 
 ### Requirement: One repository
 In a project with several repositories, `guild board` SHALL say that the board is not available there yet, and the

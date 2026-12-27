@@ -13,6 +13,7 @@ import {
   withLock,
   type BoardFolder,
 } from './folder.js';
+import { refusePrograms } from './programs.js';
 import { CONFIG } from './settings.js';
 
 export interface Result {
@@ -48,6 +49,9 @@ export function runOnBoard(
   if (name === '' || name.startsWith('-') || NOT_A_CHANGE.includes(name)) {
     throw new Error(`"guild board run" does not run "${name}". Use it to read and change tasks`);
   }
+  if (args.includes('--watch')) {
+    throw new Error('"guild board run" does not run a command with --watch, because it does not end');
+  }
   return changeBoard(folder, (place) => program(args, place), { output });
 }
 
@@ -75,6 +79,7 @@ export function changeBoard(
         if (boardFiles(board.path).length === 0) {
           throw new Error('The main branch has no board. Run "guild init" and merge its files');
         }
+        refusePrograms(board.path, base);
         result = action(board.path);
         shared = result.code !== 0 || share(board, base, rereads);
       } catch (error) {
@@ -107,7 +112,8 @@ function share({ path, branch, deadline }: BoardFolder, base: string, rereads: b
   git(path, 'add', '--all', '--', ...boardFiles(path));
   const changes = git(path, 'diff', '--cached', '--name-status', '--no-renames', '-z', base);
   if (changes === '') return true;
-  git(path, 'commit', '--quiet', '--allow-empty', '-m', messageOf(changes));
+  // A program that signs can ask the person, and this also runs when a session starts.
+  git(path, 'commit', '--quiet', '--allow-empty', '--no-gpg-sign', '-m', messageOf(changes));
 
   const commit = git(path, 'rev-parse', 'HEAD').trim();
   let reason: Error;

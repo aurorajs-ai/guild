@@ -1,7 +1,8 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { changedFiles, combine, idOf, type Entry, type Version } from './combine.js';
-import { boardFiles, boardFolder, git, hide, repair, revisionOf, runGit, tasksFolderIn, withLock } from './folder.js';
+import { boardFiles, boardFolder, git, hide, repair, revisionOf, RULES, runGit, scopeOf, withLock } from './folder.js';
+import { refusePrograms } from './programs.js';
 import { messageOf } from './run.js';
 import { CONFIG } from './settings.js';
 
@@ -55,8 +56,6 @@ const FIRST_WAIT = 300_000;
 const BASE = 'refs/worktree/guild-base';
 /** Its own reference, so it never waits for the one that the commands move. */
 const REMOTE = 'refs/guild/open-board';
-/** Git needs them to read the files of the board as in any other clone. */
-const RULES = ['.gitignore', '.gitattributes'];
 
 /** Finds the folder of the open board, and creates it the first time. */
 export function prepareOpenBoard(folder: string): OpenBoard {
@@ -81,6 +80,7 @@ export function prepareOpenBoard(folder: string): OpenBoard {
     }
     // A slow remote can need more time the first time.
     const commit = fetch(main, branch, FIRST_WAIT);
+    refusePrograms(main, commit);
     const tree = boardTree(board, main, commit);
     if (![...versionOf(main, tree).keys()].some((file) => !RULES.includes(file))) {
       throw new Error('The main branch has no board. Run "guild init" and merge its files');
@@ -118,6 +118,7 @@ export function syncOpenBoard(board: OpenBoard, moments: Moments = {}): Report {
       let remote: string;
       try {
         remote = fetch(path, branch);
+        refusePrograms(path, remote);
       } catch (error) {
         return failed(error);
       }
@@ -322,18 +323,6 @@ function putAside({ path, common }: OpenBoard): string | undefined {
   // Without it, Git would take the files for those of the new folder.
   rmSync(join(place, '.git'), { force: true });
   return `The folder of the open board was not complete. If it had something that was not shared, it is in ${place}`;
-}
-
-/** Where a version has the files of the board. */
-function scopeOf(folder: string, revision: string): string[] {
-  let own: string | undefined;
-  try {
-    own = tasksFolderIn(git(folder, 'show', `${revision}:${CONFIG}`));
-  } catch (error) {
-    if (/backlog_directory/.test((error as Error).message)) throw error;
-    // It has no settings there, or they cannot be read.
-  }
-  return own === undefined ? [CONFIG, 'backlog', '.backlog'] : [CONFIG, own];
 }
 
 /** Makes a tree with only the files of the board of a commit. */

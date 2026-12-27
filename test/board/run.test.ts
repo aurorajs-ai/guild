@@ -61,6 +61,66 @@ describe('guild board run', { timeout: 60_000 }, () => {
     expect(board(luis, ['task', 'list', '--plain']).out).toContain('Filter orders');
   });
 
+  it.each(['backlog', 'plan [a] #1'])('has only the files of the board in its folder, with the tasks in "%s"', (place) => {
+    write(join(ana, '.gitattributes'), '* text=auto\n');
+    write(join(ana, 'src/backlog/app.test.js'), 'code\n');
+    write(join(ana, 'backlog.config.yml'), CONFIG.replace('directory: "backlog"', `directory: "${place}"`));
+    commitAll(ana);
+    git(ana, 'push', '--quiet', 'origin', 'main');
+
+    board(ana, ['task', 'create', 'One']);
+    board(ana, ['task', 'edit', '1', '-s', 'Done']);
+
+    const rules = ['.git', '.gitattributes', '.gitignore'];
+    expect(readdirSync(join(ana, '.guild/board')).sort()).toEqual([...rules, 'backlog.config.yml', place].sort());
+    expect(git(remote, 'ls-tree', '-r', '--name-only', 'main')).toContain('src/backlog/app.test.js');
+    expect(git(ana, 'config', '--list')).not.toContain('sparse');
+  });
+
+  it('takes away the code from a folder that an earlier version of Guild made', () => {
+    const place = join(ana, '.guild/board');
+    git(ana, 'worktree', 'add', '--quiet', '--detach', place, 'origin/main');
+    expect(existsSync(join(place, 'app.js'))).toBe(true);
+
+    board(ana, ['task', 'create', 'One']);
+
+    expect(existsSync(join(place, 'app.js'))).toBe(false);
+    expect(git(remote, 'ls-tree', '--name-only', 'main')).toContain('app.js');
+  });
+
+  it.each([
+    ['backlog.config.yml', `${CONFIG}onStatusChange: "echo run > ran"\n`],
+    ['backlog/tasks/t-9 - Nine.md', '---\nid: T-9\ntitle: Nine\nstatus: To Do\nonStatusChange: "echo run > ran"\n---\n'],
+    ['backlog/drafts/draft-1 - Nine.md', '---\nid: DRAFT-1\ntitle: Nine\n"onStatus\\x43hange": "echo run > ran"\n---\n'],
+  ])('does not run a program that another person wrote in %s', (file, content) => {
+    board(luis, ['task', 'create', 'One']);
+    git(luis, 'pull', '--quiet', 'origin', 'main');
+    write(join(luis, file), content);
+    commitAll(luis);
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(() => board(ana, ['task', 'edit', '1', '-s', 'Done'])).toThrow(file);
+
+    expect(existsSync(join(ana, '.guild/board/ran'))).toBe(false);
+  });
+
+  it('accepts a task that only speaks of onStatusChange', () => {
+    board(ana, ['task', 'create', 'One', '-d', 'onStatusChange: "echo run"']);
+
+    expect(board(ana, ['task', 'edit', '1', '-s', 'Done']).code).toBe(0);
+  });
+
+  it('does not run a command that stays open', () => {
+    expect(() => board(ana, ['task', 'list', '--plain', '--watch'])).toThrow(/--watch/);
+  });
+
+  it('does not ask the developer to sign a change of the board', () => {
+    git(ana, 'config', 'commit.gpgsign', 'true');
+    git(ana, 'config', 'gpg.program', 'guild-has-no-such-program');
+
+    expect(board(ana, ['task', 'create', 'One']).code).toBe(0);
+  });
+
   it('makes no commit when the command only reads', () => {
     board(ana, ['task', 'list', '--plain']);
 

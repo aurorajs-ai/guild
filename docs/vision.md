@@ -1,6 +1,6 @@
 # Aurora Guild: vision and decisions
 
-Status: agreed in the exploration of 2026-12-22. Changes 1 and 2 of the roadmap are
+Status: agreed in the exploration of 2026-12-22. Changes 1, 2 and 3 of the roadmap are
 built; the rest is not.
 
 ## Goal
@@ -58,8 +58,9 @@ disagree, Guild wins.
 Exploration and planning stay available.
 
 **Statuses (9).** Blocked means that a person must act; it always carries a reason. A task that waits
-for another one stays in To Do. Only the assignee's machine changes a task, with one exception: any
-session of the team can move an abandoned In Progress task to Blocked.
+for another one stays in To Do. Only the assignee starts a task and works on it. Any session of the
+team can prepare a task, answer its questions, assign it in the daily meeting, and end one whose pull request was
+merged.
 
 **Dispatcher (10, 11).** The core is one Node program. Only the automatic start differs: `launchd`,
 `systemd` and Windows Task Scheduler. Each machine runs only the tasks of its own developer. A person

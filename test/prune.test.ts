@@ -354,6 +354,16 @@ describe('guild prune', () => {
     expect(text).toMatch(/keep +work.*closed without a merge/);
   });
 
+  it('removes the branch of a task that was started again and merged twice', () => {
+    branchWith('task/t-1');
+    withoutWorktree('task/t-1');
+    pulls.push({ ...pulls[0]!, number: 2 });
+
+    run(true);
+
+    expect(branches(remote)).not.toContain('task/t-1');
+  });
+
   it('keeps a branch that was merged more than once', () => {
     branchWith('develop');
     withoutWorktree('develop');

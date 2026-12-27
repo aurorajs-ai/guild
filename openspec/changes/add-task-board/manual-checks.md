@@ -139,6 +139,8 @@ and a task whose label is too small. All of them passed. The tests are in `test/
 | Without a connection | `board/run`: changes nothing without a connection |
 | Protected main branch (board) | `board/run`: changes nothing when the remote refuses the push |
 | Unfinished work | `board/run`: does not touch the unfinished work of the developer |
+| Tests of the project | `board/run`: has only the files of the board in its folder |
+| Program in a task | `board/run`: does not run a program that another person wrote; `board/open`: does not bring a task that runs a program |
 | Two tasks at the same time | `board/run`: gives another number to the task that is shared later; `board/open`: the same in an open board |
 | Two decisions at the same time | `board/open`: gives another number to a new decision |
 | Two decisions with the same title | `board/open`: keeps two decisions when another person had just used the title |
@@ -156,7 +158,7 @@ and a task whose label is too small. All of them passed. The tests are in `test/
 | GitHub out of reach | `board/state`: changes nothing when GitHub cannot be read |
 | Every scenario of `task-preparation` | Session. The first answer of a meeting was in the main branch before the next message |
 | Task in progress, new board, remote that does not answer | `board/state`: the board at session start |
-| Existing board without a status, protected main branch, GitHub cannot be read | `check/board` |
+| Existing board without a status, board that reads other branches, protected main branch, GitHub cannot be read | `check/board` |
 | Project without a board, project with a board | `install/init` |
 | Medium change, minor change, template of the project, project in Spanish | Session |
 | Task with a size, task without a size | Session |

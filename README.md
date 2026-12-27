@@ -221,8 +221,12 @@ folder of the current tasks and the ones that you have in progress.
 ### What it needs
 
 `guild init` creates the board, and its settings must be in the main branch before the first task. An existing board
-needs the statuses To Do, Queued, In Progress, Blocked and Done, with Done as the last one: `guild check` says which
-ones are missing.
+needs the statuses To Do, Queued, In Progress, Blocked and Done, with Done as the last one, and
+`check_active_branches: false`, so that an old copy of a task in another branch does not replace the shared one.
+`guild check` says what is missing.
+
+Guild does not use a board with `onStatusChange`, in its settings or in a task: Backlog.md would run that text as a
+program on the machine of each person.
 
 The team must be able to push to the main branch without a pull request, and `guild check` says when GitHub reports it
 as protected. The commits have `[skip ci]`, so GitHub Actions does not run for them, and they do not run the Git hooks

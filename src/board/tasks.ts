@@ -58,7 +58,7 @@ function taskIn(file: string): Task | undefined {
   };
 }
 
-function valuesOf(header: string): Record<string, unknown> | undefined {
+export function valuesOf(header: string): Record<string, unknown> | undefined {
   // Backlog.md accepts a name without quotes, which is not valid YAML.
   const quoted = header.replace(/(?<=^assignee:.*|^\s*- *)(?<!['"\w])@[\w.-]+/gm, '"$&"');
   for (const text of [header, quoted]) {
