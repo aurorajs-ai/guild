@@ -33,15 +33,15 @@ function settingsProblems(repository: string, profile: Profile): BoardState['pro
   if (!settings) return [{ message: 'The project has no board', command: 'npx --no guild init' }];
 
   const { file, text } = settings;
-  if (hasProgram(file, text)) {
-    return [{ message: `Remove ${PROGRAM} from ${file}, because it would run a program on the machine of each person` }];
-  }
   let values: { statuses?: unknown; check_active_branches?: unknown } | null;
   try {
     // Backlog.md accepts a repeated key.
     values = parse(text, { uniqueKeys: false }) as typeof values;
   } catch {
     return [{ message: `${file} is not valid YAML` }];
+  }
+  if (hasProgram(file, text)) {
+    return [{ message: `Remove ${PROGRAM} from ${file}, because it would run a program on the machine of each person` }];
   }
   const statuses = values?.statuses;
   // Backlog.md does not distinguish the case.

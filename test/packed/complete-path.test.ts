@@ -229,12 +229,17 @@ repos:
     const shop = join(folder, 'ana');
     // Claude Code runs its commands with Bash, also on Windows.
     const bash = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : 'bash';
-    const text = 'npx --no guild board run task create "Pay orders" -d "First line\nSecond line" --ac "Shows it"';
+    // On Windows, npx uses cmd.exe, which cuts a command at its first line break.
+    const text = `npx --no guild board run task create "Pay orders" -d - --ac "Shows it" <<'EOF'
+First line: 100% of "it" & \$HOME, ¿sí?
+Second line
+EOF
+`;
     const { status, stderr } = spawnSync(bash, ['-c', text], { cwd: shop, encoding: 'utf8' });
     expect(status, stderr).toBe(0);
 
     const task = done(shop, 'npx --no guild board run task view 2 --plain');
-    expect(task).toMatch(/First line\r?\nSecond line/);
+    expect(task).toMatch(/First line: 100% of "it" & \\?\$HOME, ¿sí\?\r?\nSecond line/);
     expect(task).toContain('Shows it');
   });
 });

@@ -190,8 +190,15 @@ needed them yet.
 
 Backlog.md can run a program when the status of a task changes. Its text comes from the settings or from the task
 file, and Guild brings both from the remote without a review, also when a session starts. Guild refuses a version of the
-board that has one and names the file. A team that needs that feature cannot use the board of Guild; nobody has asked
+board that has one and names the file. It also refuses what it cannot check: a link in place of a file, and an encoding
+or a filter of Git that would write another text. A team that needs that feature cannot use the board of Guild; nobody has asked
 for it yet.
+
+### 12. Texts of several lines
+
+On Windows, npx uses `cmd.exe`, which cuts a command at its first line break. Backlog.md received half of the text and
+none of the later options, and the command ended well. `guild board run` takes the text of an option with `-` from the
+input, which npx does not change. The help and the skill say so, because Guild cannot know that a text was cut.
 
 ## Risks / Trade-offs
 

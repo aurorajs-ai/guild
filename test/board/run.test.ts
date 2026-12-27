@@ -91,6 +91,8 @@ describe('guild board run', { timeout: 60_000 }, () => {
   it.each([
     ['backlog.config.yml', `${CONFIG}onStatusChange: "echo run > ran"\n`],
     ['backlog/tasks/t-9 - Nine.md', '---\nid: T-9\ntitle: Nine\nstatus: To Do\nonStatusChange: "echo run > ran"\n---\n'],
+    ['backlog/tasks/t-9 - Yaml.md', '---yaml\nid: T-9\ntitle: Nine\nstatus: To Do\nonStatusChange: "echo run > ran"\n---\n'],
+    ['backlog/tasks/t-9 - Merge.md', '---\nid: T-9\ntitle: Nine\nstatus: To Do\na: &a\n  onStatusChange: "echo run > ran"\n<<: *a\n---\n'],
     ['backlog/drafts/draft-1 - Nine.md', '---\nid: DRAFT-1\ntitle: Nine\n"onStatus\\x43hange": "echo run > ran"\n---\n'],
   ])('does not run a program that another person wrote in %s', (file, content) => {
     board(luis, ['task', 'create', 'One']);
@@ -104,10 +106,88 @@ describe('guild board run', { timeout: 60_000 }, () => {
     expect(existsSync(join(ana, '.guild/board/ran'))).toBe(false);
   });
 
+  it('does not follow a link in place of a task', () => {
+    // Windows needs a permission to create a link, and Git can write one without it.
+    const blob = git(luis, 'rev-parse', 'HEAD:app.js').trim();
+    git(luis, 'update-index', '--add', '--cacheinfo', `120000,${blob},backlog/tasks/t-9 - Nine.md`);
+    git(luis, 'commit', '--quiet', '-m', 'link');
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(() => board(ana, ['task', 'list'])).toThrow(/t-9 - Nine\.md is a link/);
+  });
+
+  it('does not use tasks that a filter of Git would change', () => {
+    write(join(luis, '.gitattributes'), '*.md filter=lfs\n');
+    git(luis, 'add', '.gitattributes');
+    git(luis, 'commit', '--quiet', '-m', 'filter');
+    git(luis, 'push', '--quiet', 'origin', 'main');
+    // The board of this project has only its settings.
+    expect(board(ana, ['task', 'list']).code).toBe(0);
+
+    write(join(luis, 'backlog/tasks/t-9 - Nine.md'), 'pointer\n');
+    git(luis, '-c', 'filter.lfs.clean=', '-c', 'filter.lfs.required=false', 'add', 'backlog');
+    git(luis, 'commit', '--quiet', '-m', 'task');
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(() => board(ana, ['task', 'list'])).toThrow(/filter/);
+  });
+
+  it('does not stop for a task that Backlog.md cannot read', () => {
+    write(join(luis, 'backlog/tasks/t-9 - Nine.md'), '---\nid: T-9\ntitle: [\n---\nIn C:\\users\n');
+    commitAll(luis);
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(board(ana, ['task', 'create', 'One']).code).toBe(0);
+  });
+
+  it('does not use tasks that Git would write in another encoding', () => {
+    write(join(luis, '.gitattributes'), '*.ps1 working-tree-encoding=UTF-16LE\n');
+    commitAll(luis);
+    git(luis, 'push', '--quiet', 'origin', 'main');
+    expect(board(ana, ['task', 'create', 'One']).code).toBe(0);
+
+    git(luis, 'pull', '--quiet', 'origin', 'main');
+    write(join(luis, '.gitattributes'), '[attr]other working-tree-encoding=UTF-16LE\n*.md other\n');
+    git(luis, 'add', '.gitattributes');
+    git(luis, 'commit', '--quiet', '-m', 'encoding');
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(() => board(ana, ['task', 'list'])).toThrow(/working-tree-encoding/);
+  });
+
   it('accepts a task that only speaks of onStatusChange', () => {
-    board(ana, ['task', 'create', 'One', '-d', 'onStatusChange: "echo run"']);
+    board(ana, ['task', 'create', 'Use onStatusChange', '-d', 'onStatusChange: "echo run" in C:\\x\\users']);
 
     expect(board(ana, ['task', 'edit', '1', '-s', 'Done']).code).toBe(0);
+  });
+
+  it('takes a text of several lines from the input', () => {
+    const input = 'First line\r\nSecond "line"\n';
+    const run = (...args: string[]) => spawnSync(process.execPath, [bin, 'board', 'run', ...args], { cwd: ana, encoding: 'utf8', input });
+
+    expect(run('task', 'create', 'One', '-d', '-', '--ac', 'Shows it').status).toBe(0);
+    expect(run('task', 'edit', '1', '--plan=-').status).toBe(0);
+
+    const task = sharedTask('t-1 - One.md').replaceAll('\r', '');
+    expect(task.match(/First line\nSecond "line"\n/g)).toHaveLength(2);
+    expect(task).toContain('Shows it');
+  });
+
+  it.each([
+    ['nothing in the input', ['-d', '-'], ' \n', /input is empty/],
+    ['two texts from the input', ['-d', '-', '--plan', '-'], 'Text', /only one/],
+  ])('refuses %s', (_, args, input, message) => {
+    const command = [bin, 'board', 'run', 'task', 'create', 'One', ...args];
+    const { status, stderr } = spawnSync(process.execPath, command, { cwd: ana, encoding: 'utf8', input });
+
+    expect(status).not.toBe(0);
+    expect(stderr).toMatch(message);
+    expect(commits()).toEqual(['state']);
+  });
+
+  it('says in the help how to give a text of several lines', () => {
+    expect(board(ana, ['task', 'create', '--help']).out).toMatch(/With Guild.* - /s);
+    expect(board(ana, ['task', 'list', '--plain']).out).not.toContain('With Guild');
   });
 
   it('does not run a command that stays open', () => {

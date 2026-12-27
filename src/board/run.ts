@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import type { Output } from '../cli.js';
 import { programOf } from '../package.js';
@@ -52,7 +53,30 @@ export function runOnBoard(
   if (args.includes('--watch')) {
     throw new Error('"guild board run" does not run a command with --watch, because it does not end');
   }
-  return changeBoard(folder, (place) => program(args, place), { output });
+  const complete = withInput(args);
+  const code = changeBoard(folder, (place) => program(complete, place), { output });
+  // Backlog.md recommends another way there, and npx cuts that text on Windows.
+  if (args.includes('--help') || args.includes('-h')) output.out(INPUT_HELP);
+  return code;
+}
+
+const INPUT_HELP = `
+With Guild, give a text of several lines through the input, with - in its place:
+  npx --no guild board run task edit T-1 --plan - <<'EOF'
+  First line
+  Second line
+  EOF
+`;
+
+/** Puts the text of the input in the place of "-". On Windows, npx cuts a command at its first line break. */
+function withInput(args: readonly string[]): readonly string[] {
+  const isInput = (arg: string): boolean => /^(--[a-z-]+=)?-$/.test(arg);
+  const places = args.filter(isInput).length;
+  if (places === 0) return args;
+  if (places > 1) throw new Error('The input is only one text, so only one option can have "-". Give the others in another command');
+  const text = readFileSync(0, 'utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n').trimEnd();
+  if (text.trim() === '') throw new Error('An option has "-", which takes its text from the input, and the input is empty');
+  return args.map((arg) => (isInput(arg) ? arg.slice(0, -1) + text : arg));
 }
 
 export interface ChangeOptions {

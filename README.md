@@ -195,6 +195,7 @@ npx --no guild board run task create "Filter orders" -d "Only the orders that ar
 npx --no guild board run task ask T-1 "Does a partly paid order count as not paid?"
 npx --no guild board run task answer T-1 1 "Yes" --author Marta
 npx --no guild board run task edit T-1 --assignee @ana
+npx --no guild board run task edit T-1 --plan - < plan.md
 ```
 
 Guild runs its fixed version of Backlog.md on the last version of `origin`, and commits and pushes the change to the

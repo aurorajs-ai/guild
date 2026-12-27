@@ -87,6 +87,13 @@ Guild MUST NOT run a program that the settings or the tasks of the remote contai
 - **WHEN** another person shares a task with `onStatusChange`
 - **THEN** Guild does not run it, does not use that version of the board and names the file
 
+### Requirement: Texts of several lines
+`guild board run` SHALL take from the input the text of an option whose value is `-`, on the three systems.
+
+#### Scenario: Description of two lines
+- **WHEN** a person gives a description of two lines through the input, and an acceptance criterion after it
+- **THEN** the task has the two lines and the criterion
+
 ### Requirement: One repository
 In a project with several repositories, `guild board` SHALL say that the board is not available there yet, and the
 method SHALL work without tasks.

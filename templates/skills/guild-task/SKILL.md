@@ -16,8 +16,8 @@ functional question answered.
   without a branch or a pull request. Below, `board run` is short for it.
 - Do not use the `backlog` program, an MCP server of Backlog.md or an edit of its files, not even when they are at hand:
   the team would not see that change. Nor your memory: a task that the team cannot see does not exist.
-- `board run task create --help` and the help of the other commands give the options. Write a text of several lines
-  between quotes, with real line breaks.
+- `board run task create --help` and the help of the other commands give the options. For a text of several
+  lines, write `-` in its place and give it through the input, with `<<'EOF'`: on Windows, npx cuts any other way.
 - If the command says that the project has no board, work without a task. If it says that the change was not shared,
   tell the person, and look at the board before you repeat it.
 - Write in `project.language`. Name the people of the team as `@id`, and the others by their name.
