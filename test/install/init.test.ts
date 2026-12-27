@@ -432,6 +432,21 @@ describe('content that Guild must not damage', () => {
     expect(JSON.parse(text.slice(1))).toMatchObject({ name: 'shop', devDependencies: {} });
   });
 
+  it('hides the worktrees from Git, also in a project of an earlier version', async () => {
+    write(join(shop, '.gitignore'), 'dist/\n');
+    await answers(ONE);
+    const current = read(shop, '.gitignore');
+    write(join(shop, '.gitignore'), `${current.replace('/.claude/worktrees/\n', '')}*.log\n`);
+    commitAll(shop);
+
+    update(shop);
+
+    expect(read(shop, '.gitignore')).toBe(`${current}*.log\n`);
+    commitAll(shop);
+    git(shop, 'worktree', 'add', '--quiet', '-b', 'task/t-1', join(shop, '.claude/worktrees/t-1'));
+    expect(git(shop, 'status', '--porcelain')).toBe('');
+  });
+
   it('names the .gitignore whose block is damaged', async () => {
     await answers(ONE);
     write(join(shop, '.gitignore'), read(shop, '.gitignore').replace('# guild:end', 'secrets.txt'));

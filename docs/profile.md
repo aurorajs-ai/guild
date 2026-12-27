@@ -29,6 +29,11 @@ repos:
       install: { run: npm ci, verified: 2027-01-08 }
       build: { notApplicable: Interpreted service }
       format: { run: npm run format }
+      start: { run: npm start }
+    worktree:
+      prepare: { run: npm ci }
+    ports:
+      - { name: API_PORT, port: 3000 }
   - id: front
     path: ./front
     branch: main
@@ -38,6 +43,11 @@ repos:
       build: { run: npm run build }
       test: { run: npm test }
       format: { run: npm run format }
+      start: { run: 'npm start -- --port {WEB_PORT}' }
+    worktree:
+      prepare: { run: npm ci }
+    ports:
+      - { name: WEB_PORT, port: 4200 }
 architecture:
   summary: A web client that calls one API
   needsApproval: [ new module, new dependency ]
@@ -80,6 +90,9 @@ A project with one repository has one entry in `repos`, with the path `.`.
 | `repos.<id>.commands.build` | Command that builds the code |
 | `repos.<id>.commands.test` | Command that runs the tests |
 | `repos.<id>.commands.format` | Command that formats the code |
+| `repos.<id>.worktree.prepare` | Command that prepares a new worktree, such as the installation of the dependencies |
+| `repos.<id>.ports` | List of the ports that the application uses, each with `name` and `port` |
+| `repos.<id>.commands.start` | Command that starts the application |
 
 An empty list means that there are none, and it counts as an answer. `team` and `repos` need at least
 one entry.
@@ -88,6 +101,9 @@ A command has one of two forms:
 
 - `run`, with the date in `verified` once Guild has proven that it starts.
 - `notApplicable`, with the reason.
+
+The `name` of a port is the variable that gives it to the application, in capital letters. The start command can also
+name it, as in `--port {WEB_PORT}`, and then the port must be in the list.
 
 ## Optional values
 
@@ -105,7 +121,7 @@ A profile with missing values is valid. The person who must answer each one is t
 
 ## Errors
 
-Guild refuses a profile with an unknown key, a duplicated identifier, a person outside the team or an
-invalid value. The message gives the line and the column of each error.
+Guild refuses a profile with an unknown key, a duplicated identifier, a repeated port, a person outside the team or
+an invalid value. The message gives the line and the column of each error.
 
 Do not write credentials in the profile. Write where a secret is kept, never its content.

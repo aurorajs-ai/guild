@@ -86,9 +86,9 @@ The skill records the answers with `npx --no guild profile`, which also works wi
 | `set <key> <answer>...` | Record an answer; one argument for each item of a list, or `--none` |
 | `pending <key> <person>` | Record who must answer a value that nobody knows yet |
 | `skip <key> <reason>` | Record that a repository has no such command |
-| `verify <key> [<command>]` | Run a command in its repository and record it if it starts |
+| `verify <key> [<command>]` | Run a command in its repository and record it if it starts; not for the one that starts the application |
 
-The terms are written as `"SKU=One product"` and the dates as `"2027-01-31=Launch"`.
+The terms are written as `"SKU=One product"`, the dates as `"2027-01-31=Launch"` and the ports as `"WEB_PORT=4200"`.
 
 ## Check
 

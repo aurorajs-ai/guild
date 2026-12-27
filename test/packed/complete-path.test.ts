@@ -57,7 +57,7 @@ function completeProfile(root: string): void {
 
   for (let value = next(); value; value = next()) {
     if (value.key.endsWith('commands.test')) profile('verify', value.key, 'node --version');
-    else if (value.key.includes('.commands.')) profile('skip', value.key, 'Not needed');
+    else if (/\.(commands|worktree)\./.test(value.key)) profile('skip', value.key, 'Not needed');
     else if (value.answer.includes('--none')) profile('set', value.key, '--none');
     else profile('set', value.key, 'main');
   }

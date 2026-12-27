@@ -78,7 +78,8 @@ enough. The state of the preparation is kept in the folder that Git has for that
 
 ### 4. Ports are assigned, not calculated
 
-`ports` is a list of names and numbers, such as `API_PORT: 3000`. Guild adds to all of them the first number from 1 whose
+`ports` is a list of names and numbers, such as `{ name: API_PORT, port: 3000 }`. The names have only capital letters,
+digits and underscores, because Windows does not tell small letters from capitals in a variable. Guild adds to all of them the first number from 1 whose
 results are free of the ports of the other checkouts, and writes it in the folder that Git has for the worktree, under a
 lock. This is a difference with Catalyst: a hash needs no record, but it repeats ports, and with ports that nobody knows
 beforehand, such as 3000 and 3001, it can give a worktree the port of the main checkout. Guild does not look whether
@@ -87,7 +88,9 @@ another program uses the port: the error of the application is visible.
 ### 5. The start command says where the ports go
 
 `commands.start` is a text such as `ng serve --port {WEB_PORT}`. Guild replaces each `{NAME}` and also gives it as an
-environment variable, because `$NAME` and `%NAME%` are different in each system. It adds `GUILD_WORKTREE`, 0 in the main
+environment variable, because `$NAME` and `%NAME%` are different in each system. `${NAME}` belongs to the shell and Guild leaves it. A name that is not in `ports` is an error of the
+profile, but only when the list has an answer, so the interview asks for the ports first. `guild profile verify` refuses
+this command, which does not end by itself. Guild adds `GUILD_WORKTREE`, 0 in the main
 checkout and the number of decision 4 in a worktree. Catalyst needed it: cookies ignore the port, so a sign-in in one
 copy closed the session of the other.
 

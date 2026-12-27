@@ -9,12 +9,20 @@ export interface Person {
   github: string;
 }
 
+export interface Port {
+  /** Variable that gives the port to the application. */
+  name: string;
+  port: number;
+}
+
 export interface Repository {
   id: string;
   path?: string | null;
   branch?: string | null;
   owner?: string | null;
   commands?: Record<string, Command | null | undefined> | null;
+  worktree?: { prepare?: Command | null } | null;
+  ports?: Port[] | null;
 }
 
 export interface Pending {
@@ -71,6 +79,10 @@ type MaybeNode = Node | null | undefined;
 type Check = (node: Node, key: string) => void;
 
 const IDENTIFIER = /^[a-z0-9][a-z0-9-]*$/i;
+/** Windows does not tell small letters from capitals in a variable. */
+const VARIABLE = /^[A-Z_][A-Z0-9_]*$/;
+/** Place for a port in the start command. `${NAME}` belongs to the shell. */
+const PLACE = /(?<!\$)\{(\w+)\}/g;
 
 /** Reads a profile. Values without an answer are accepted; anything invalid throws `ProfileError`. */
 export function parseProfile(text: string): Profile {
@@ -156,16 +168,16 @@ export function parseProfile(text: string): Profile {
     };
 
   const unique =
-    (check: Check, field: string): Check =>
+    (check: Check, field: string, problem = (value: string) => `duplicated identifier "${value}"`): Check =>
     (node, key) => {
       check(node, key);
       if (!isSeq(node)) return;
       const seen = new Set<string>();
       node.items.forEach((entry, index) => {
         const idNode = isMap(entry) ? (entry.get(field, true) as MaybeNode) : undefined;
-        const id = textOf(idNode);
+        const id = isScalar(idNode) && typeof idNode.value === 'number' ? `${idNode.value}` : textOf(idNode);
         if (id === undefined) return;
-        if (seen.has(id)) report(idNode, `${key}[${index}].${field}`, `duplicated identifier "${id}"`);
+        if (seen.has(id)) report(idNode, `${key}[${index}].${field}`, problem(id));
         seen.add(id);
       });
     };
@@ -178,6 +190,36 @@ export function parseProfile(text: string): Profile {
     const skipped = !isEmpty(node.get('notApplicable', true) as MaybeNode);
     if (runs === skipped) report(node, key, 'must have either "run" or "notApplicable"');
     else if (skipped && node.has('verified')) report(node, key, '"verified" needs "run"');
+  };
+
+  const variable: Check = (node, key) => {
+    if (!VARIABLE.test(textOf(node) ?? '')) {
+      report(node, key, 'must have only capital letters, digits and underscores');
+    }
+  };
+
+  const portNumber: Check = (node, key) => {
+    const port = isScalar(node) ? node.value : undefined;
+    if (!Number.isInteger(port) || (port as number) < 1 || (port as number) > 65_535) {
+      report(node, key, 'must be a port number between 1 and 65535');
+    }
+  };
+
+  const repeated = (value: string): string => `"${value}" is repeated`;
+  const portList = list(group({ name: variable, port: portNumber }, ['name', 'port']));
+
+  /** Without the list there is nothing to compare: nobody has answered it yet. */
+  const declaredPorts: Check = (node, key) => {
+    if (!isMap(node)) return;
+    const ports = node.get('ports', true);
+    const run = node.getIn(['commands', 'start', 'run'], true) as MaybeNode;
+    if (!isSeq(ports)) return;
+    const names = ports.items.map((port) => (isMap(port) ? port.get('name') : undefined));
+    for (const [, name = ''] of (textOf(run) ?? '').matchAll(PLACE)) {
+      if (!names.includes(name)) {
+        report(run, `${key}.commands.start.run`, `"${name}" is not in the list of ports`);
+      }
+    }
   };
 
   const pendingKey: Check = (node, key) => {
@@ -207,9 +249,17 @@ export function parseProfile(text: string): Profile {
       'id',
     ),
     host: literal('github'),
-    repositories: (node, key) =>
-      unique(list(group({ id: identifier, ...fieldsOf('repository') }, ['id'])), 'id')(node, key),
+    repositories: (node, key) => {
+      const repository = group({ id: identifier, ...fieldsOf('repository') }, ['id']);
+      const complete: Check = (entry, entryKey) => {
+        repository(entry, entryKey);
+        declaredPorts(entry, entryKey);
+      };
+      unique(list(complete), 'id')(node, key);
+    },
     command,
+    ports: unique(unique(portList, 'name', repeated), 'port', repeated),
+    server: command,
   };
 
   /** Turns the keys of the schema, such as `project.name`, into nested groups. */

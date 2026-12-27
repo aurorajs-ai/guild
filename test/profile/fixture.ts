@@ -22,6 +22,10 @@ repos:
       build: { notApplicable: Interpreted service }
       test: { run: npm test }
       format: { run: npm run format }
+      start: { notApplicable: Library }
+    worktree:
+      prepare: { run: npm ci }
+    ports: []
   # The web shop.
   - id: front
     path: ./front
@@ -32,6 +36,12 @@ repos:
       build: { run: npm run build }
       test: { run: npm test }
       format: { run: npm run format }
+      start: { run: 'npm start -- --port {WEB_PORT}' }
+    worktree:
+      prepare: { notApplicable: Nothing to install }
+    ports:
+      - { name: WEB_PORT, port: 4200 }
+      - { name: API_PORT, port: 4300 }
 architecture:
   summary: A web client and an API
   needsApproval: [ new module ]

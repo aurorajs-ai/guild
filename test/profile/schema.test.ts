@@ -37,6 +37,9 @@ describe('profile schema', () => {
       'commands.build',
       'commands.test',
       'commands.format',
+      'worktree.prepare',
+      'ports',
+      'commands.start',
     ]);
   });
 

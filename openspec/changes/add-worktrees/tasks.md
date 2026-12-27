@@ -10,8 +10,8 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 2. Profile
 
-- [ ] 2.1 Add the preparation, the start and the ports to the profile, to `guild profile` and to `guild check`; verify with tests each scenario of `project-profile`
-- [ ] 2.2 Ignore the folder of the worktrees in `init` and `update`; verify with tests both scenarios
+- [x] 2.1 Add the preparation, the start and the ports to the profile, to `guild profile` and to `guild check`; verify with tests each scenario of `project-profile`
+- [x] 2.2 Ignore the folder of the worktrees in `init` and `update`; verify with tests both scenarios
 
 ## 3. Creation
 

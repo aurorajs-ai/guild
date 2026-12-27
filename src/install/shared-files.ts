@@ -32,7 +32,7 @@ export function withGuildDependency(current: Text, version: string): string {
   });
 }
 
-/** Ignores what Guild keeps on each machine, the installed packages and the nested repositories. */
+/** Ignores what Guild keeps on each machine, the worktrees, the installed packages and the nested repositories. */
 export function withGitignoreBlock(current: Text, nested: readonly string[]): string {
   const eol = eolOf(current);
   const block = [
@@ -40,6 +40,7 @@ export function withGitignoreBlock(current: Text, nested: readonly string[]): st
     '/.guild/local.yaml',
     '/.guild/board/',
     '/.guild/open-board/',
+    '/.claude/worktrees/',
     'node_modules/',
     ...nested.map((path) => `/${path}/`),
     BLOCK_END,

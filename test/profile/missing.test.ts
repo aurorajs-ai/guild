@@ -6,8 +6,8 @@ import { COMPLETE_PROFILE, edited } from './fixture.js';
 const missing = (text: string) => missingValues(parseProfile(text));
 
 const withoutFormat = edited(
-  '      test: { run: npm test }\n      format: { run: npm run format }\narchitecture',
-  '      test: { run: npm test }\narchitecture',
+  "      format: { run: npm run format }\n      start: { run: 'npm",
+  "      start: { run: 'npm",
 );
 
 describe('missingValues', () => {
@@ -50,6 +50,19 @@ describe('missingValues', () => {
 
   it('accepts a command that does not apply and an empty list as answers', () => {
     expect(missing(edited('[ authentication ]', '[]'))).toEqual([]);
+  });
+
+  it('reports the data of the worktrees in a profile of an earlier version', () => {
+    const earlier = COMPLETE_PROFILE.replace(/ {6}start: .*\n {4}worktree:\n.*\n {4}ports:.*\n( {6}- .*\n)*/g, '');
+
+    expect(missing(earlier)).toMatchObject([
+      { key: 'repos.back.worktree.prepare', owner: 'ana' },
+      { key: 'repos.back.ports', owner: 'ana' },
+      { key: 'repos.back.commands.start', owner: 'ana' },
+      { key: 'repos.front.worktree.prepare', owner: 'luis' },
+      { key: 'repos.front.ports', owner: 'luis' },
+      { key: 'repos.front.commands.start', owner: 'luis' },
+    ]);
   });
 
   it('needs at least one person and one repository', () => {
