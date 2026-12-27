@@ -37,7 +37,8 @@ functional question answered.
 4. Record each functional question with `board run task ask <id> "<question>"`, one matter in each, with the case that
    nobody has decided. A question is functional when its answer changes what the product does for its users, and the
    request, the code and the decisions do not answer it. How to build it is not one: the person who starts the task
-   decides that.
+   decides that. A small case with one sensible answer is not one either: write that answer in the criteria, where the
+   person can correct it.
 
 If it is for later, say the number of the task and its open questions, and offer to answer them now. Create no branch.
 If it is for now, ask the questions here, write the answers, and start it.
@@ -51,8 +52,8 @@ If it is for now, ask the questions here, write the answers, and start it.
 - If somebody must find the answer out, write who: `board run task edit <id> --comment "Question 1: Marta must
   answer"`.
 
-An answer can also be a rule for later work, such as how prices are shown in every page. Ask the person whether it is one
-when it can apply outside of the task, and only then. With a yes:
+An answer can also be a rule for later work, such as how prices are shown in every page. When it can apply outside of the
+task, ask the person whether it is one, unless they already said it. With a yes:
 
 1. `board run task promote-answer <id> <number> --title "<the rule in one sentence>"`. For a rule without a task,
    `board run decision create "<the rule>" --context "<who decided it and why>" --decision "<text>"`.

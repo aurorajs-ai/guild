@@ -321,6 +321,18 @@ describe('the board at session start', { timeout: 60_000 }, () => {
   const session = (clone = ana, timeout = 20_000) =>
     boardForSession(clone, { developer: { id: 'ana', known: true }, gh, timeout });
 
+  it.each([
+    ['', 'backlog'],
+    ['backlog_directory: "plan"\n', 'plan'],
+  ])('gives the folder of a new board, where Git has no file yet (%j)', (line, place) => {
+    git(luis, 'rm', '--quiet', '-r', 'backlog');
+    write(join(luis, 'backlog.config.yml'), CONFIG.replace(/backlog_directory.*\n/, line));
+    commitAll(luis);
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(session()).toEqual({ tasks: join(ana, '.guild/board', place, 'tasks'), inProgress: [] });
+  });
+
   it('gives the folder of the tasks and those that the developer has in progress', () => {
     board('task', 'create', 'Mine');
     board('task', 'create', 'Of another person');

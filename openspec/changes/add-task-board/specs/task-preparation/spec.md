@@ -35,7 +35,8 @@ decision that changes MUST be replaced by another one that says so.
 
 #### Scenario: Answer that is a rule
 - **WHEN** the answer is that no price of the shop includes tax
-- **THEN** Claude asks whether it is a rule for later tasks, and with a yes the decision is accepted
+- **THEN** Claude asks whether it is a rule for later tasks, unless the person already said it, and with a yes the
+  decision is accepted
 
 #### Scenario: Answer for one task
 - **WHEN** the answer only applies to the screen of its task
