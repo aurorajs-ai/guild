@@ -36,10 +36,10 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 6. Integration
 
-- [ ] 6.1 Document the board in `README.md`; verify that each documented command runs as written
+- [x] 6.1 Document the board in `README.md`; verify that each documented command runs as written
 - [ ] 6.2 Extend the test with the packed file; verify on the three systems
-- [ ] 6.3 Follow the whole path in the trial project with GitHub: write down three requests, hold a meeting, start one from another clone, merge it and see it Done
-- [ ] 6.4 Check each scenario of the specs against its test or its manual result; verify that none is left without evidence
+- [x] 6.3 Follow the whole path in the trial project with GitHub: write down three requests, hold a meeting, start one from another clone, merge it and see it Done
+- [x] 6.4 Check each scenario of the specs against its test or its manual result; verify that none is left without evidence
 
 ## Workflow follow-up
 
