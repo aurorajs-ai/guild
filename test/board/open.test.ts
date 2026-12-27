@@ -35,6 +35,7 @@ const files = (): string[] =>
     .map((file) => file.slice('backlog/tasks/'.length));
 const shared = (id: string): string =>
   git(remote, 'show', `main:backlog/tasks/${files().find((file) => file.startsWith(`${id} `))}`);
+const decision = (name: string): string => git(remote, 'show', `main:backlog/decisions/${name}.md`);
 const here = ({ path }: OpenBoard): string[] =>
   readdirSync(join(path, 'backlog/tasks')).filter((name) => name.endsWith('.md'));
 const TASK = 'backlog/tasks/t-1 - One.md';
@@ -408,6 +409,76 @@ describe('an open board that meets a problem', { timeout: 60_000 }, () => {
     const all = git(remote, 'ls-tree', '-r', '--name-only', 'main', 'backlog');
     expect(all).toContain('t-1 - One.md');
     expect(all).not.toMatch(/DS_Store|diary/);
+  });
+
+  it('gives another number to a new decision whose number was taken, and keeps its links', () => {
+    command(luis, 'task', 'create', 'One');
+    command(luis, 'task', 'create', 'Two');
+    const board = prepareOpenBoard(ana);
+    edit(board, 'task', 'ask', '1', 'With tax?');
+    edit(board, 'task', 'answer', '1', '1', 'Never');
+    edit(board, 'task', 'promote-answer', '1', '1', '--title', 'Prices without tax');
+    edit(board, 'task', 'edit', '2', '--add-decision', 'decision-1');
+    edit(board, 'decision', 'create', 'Prices with tax');
+    edit(board, 'decision', 'edit', '1', '--superseded-by', 'decision-2');
+    command(luis, 'decision', 'create', 'Dates in UTC');
+
+    const { notices } = syncOpenBoard(board);
+
+    expect(notices.join()).toMatch(/DECISION-1.*DECISION-3/);
+    expect(decision('Dates-in-UTC')).toMatch(/^id: decision-1$/m);
+    expect(decision('Prices-without-tax')).toMatch(/^id: decision-3$/m);
+    expect(decision('Prices-without-tax')).toMatch(/^superseded_by: decision-2$/m);
+    expect(decision('Prices-with-tax')).toMatch(/^id: decision-2$/m);
+    expect(shared('t-1')).toMatch(/^Decision: decision-3 /m);
+    expect(shared('t-2')).toMatch(/^decisions:\s+- decision-3$/m);
+    edit(board, 'decision', 'view', '3');
+  });
+
+  it.each(['Prices', 'prices'])('keeps two decisions when another person had just used the title Prices for %s', (title) => {
+    command(luis, 'task', 'create', 'One');
+    const board = prepareOpenBoard(ana);
+    edit(board, 'task', 'ask', '1', 'With tax?');
+    edit(board, 'task', 'answer', '1', '1', 'Never');
+    edit(board, 'task', 'promote-answer', '1', '1', '--title', title);
+    command(luis, 'decision', 'create', 'Prices', '--decision', 'Always');
+
+    syncOpenBoard(board);
+
+    expect(decision('Prices')).toMatch(/^id: decision-1$[^]*Always/m);
+    expect(decision(`${title}-2`)).toMatch(/^id: decision-2$[^]*Never/m);
+    expect(shared('t-1')).toMatch(/^Decision: decision-2 /m);
+    // Two names that a system cannot distinguish would look like an edit that nobody made.
+    command(luis, 'decision', 'accept', '2');
+    command(ana, 'decision', 'accept', '1');
+    expect(syncOpenBoard(board)).toEqual({ shared: true, notices: [] });
+  });
+
+  it('does not leave a decision in two places when it was archived here and changed there', () => {
+    command(luis, 'decision', 'create', 'Prices');
+    const board = prepareOpenBoard(ana);
+    edit(board, 'decision', 'archive', '1');
+    command(luis, 'decision', 'accept', '1');
+
+    const { notices } = syncOpenBoard(board);
+
+    expect(git(remote, 'ls-tree', '-r', '--name-only', 'main')).not.toContain('archive/decisions/Prices');
+    expect(decision('Prices')).toMatch(/^status: accepted$/m);
+    expect(notices.join()).toContain('guild-board.kept');
+    edit(board, 'decision', 'view', '1');
+  });
+
+  it('keeps the link of a decision to the question of a task that receives another number', () => {
+    const board = prepareOpenBoard(ana);
+    edit(board, 'task', 'create', 'Of Ana');
+    edit(board, 'task', 'ask', '1', 'With tax?');
+    edit(board, 'task', 'answer', '1', '1', 'Never');
+    edit(board, 'task', 'promote-answer', '1', '1', '--title', 'Prices without tax');
+    command(luis, 'task', 'create', 'Of Luis');
+
+    syncOpenBoard(board);
+
+    expect(decision('Prices-without-tax')).toMatch(/^source_question: T-2#q1$/m);
   });
 
   it('keeps the links to a task that receives another number', () => {

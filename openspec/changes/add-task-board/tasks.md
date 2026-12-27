@@ -22,16 +22,17 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 4. Open board
 
-- [ ] 4.1 Add `guild board` and its option `--web`; verify with tests on the three systems an edit that is shared, one that meets another version, a new task with a number that was taken and a change of Claude while the board is open
+- [x] 4.1 Add `guild board` and its option `--web`; verify with tests on the three systems an edit that is shared, one that meets another version, a new task with a number that was taken and a change of Claude while the board is open
 - [x] 4.2 Check in a terminal and in a browser the filters by assignee and by label, an edit, and that a change from outside appears; verify that `manual-checks.md` holds the result
-- [ ] 4.3 Make `claude-workspace` start `guild board` in a project with Guild, in a pull request of its repository; verify by opening it in the trial project and in one without Guild
+- [x] 4.3 Make `claude-workspace` start `guild board` in a project with Guild, in a pull request of its repository; verify by opening it in the trial project and in one without Guild
 
 ## 5. Method
 
-- [ ] 5.1 Record how Claude behaves without the skills in the scenarios of `task-preparation` and `task-lifecycle`; verify that `manual-checks.md` holds each result
-- [ ] 5.2 Write the `guild-task` skill and its lines in `method.md`, within 80 lines; verify in real sessions each scenario of `task-lifecycle` and of the size of a prepared task
-- [ ] 5.3 Write the `guild-daily` skill; verify in real sessions each scenario of `task-preparation`
-- [ ] 5.4 Add the task to the record and the branch `task/<id>`, and synchronize after a merge; verify in real sessions a change with a task and a minor one without it
+- [x] 5.0 Use the questions of Backlog.md in `guild board start`, and give another number to a repeated decision; verify with tests on the three systems
+- [x] 5.1 Record how Claude behaves without the skills in the scenarios of `task-preparation` and `task-lifecycle`; verify that `manual-checks.md` holds each result
+- [x] 5.2 Write the `guild-task` skill and its lines in `method.md`, within 80 lines; verify in real sessions each scenario of `task-lifecycle` and of the size of a prepared task
+- [x] 5.3 Write the `guild-daily` skill; verify in real sessions each scenario of `task-preparation`, decisions and dependencies included
+- [x] 5.4 Add the task to the record and the branch `task/<id>`, and synchronize after a merge; verify in real sessions a change with a task and a minor one without it
 
 ## 6. Integration
 

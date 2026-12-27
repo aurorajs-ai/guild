@@ -64,5 +64,11 @@ check_active_branches: false
 remote_operations: true
 # The format that the fixed version of Backlog.md writes. Without it, Backlog.md changes this file.
 backlog_data_version: "v2.0.2"
+# The values that Backlog.md 1 adds when Claude Code starts it as a server, and then the file looks edited.
+max_column_width: 80
+auto_open_browser: true
+default_port: 6420
+bypass_git_hooks: false
+active_branch_days: 30
 `;
 }

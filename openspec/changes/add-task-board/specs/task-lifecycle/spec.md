@@ -33,6 +33,10 @@ branch `task/<id>`. It MUST refuse a finished task and one with an open function
 - **WHEN** the task has an open functional question
 - **THEN** Claude changes no code, shows the question and asks for its answer
 
+#### Scenario: Task that waits for another one
+- **WHEN** the task depends on one that is not finished
+- **THEN** Claude says which one and starts it only after the person confirms
+
 #### Scenario: Task of another person
 - **WHEN** the task is assigned to Luis and Ana asks to start it
 - **THEN** Claude says that it is of Luis and takes it only after Ana confirms
@@ -56,6 +60,10 @@ another one stays in To Do.
 #### Scenario: Reason
 - **WHEN** Claude blocks a task
 - **THEN** the task says what is needed and from whom
+
+#### Scenario: Answer in the daily meeting
+- **WHEN** the daily meeting gives the only answer that a blocked task needed
+- **THEN** the answer is in the task and the task is in To Do, and nobody starts it during the meeting
 
 ### Requirement: Done after the merge
 A task SHALL move to Done when Guild detects that its pull request was merged, and not before. An open pull request

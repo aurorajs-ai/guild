@@ -90,24 +90,30 @@ shares.
 |---|---|
 | What is wanted, for whom and what was agreed | Description |
 | How to know that it is right | Acceptance criteria |
-| Functional questions | Section `Open questions` of the description, and label `open-questions` |
+| Functional questions | The questions of Backlog.md, each one with its answer |
+| Rules agreed before | Links to decisions of Backlog.md |
+| Tasks that must end first | Dependencies |
 | Size | Label `size:minor`, `size:medium` or `size:complex` |
 | Assignee | `@id`, with the identifiers of `team` in the profile |
 | Why it is blocked | A comment |
 | Pull request | A reference |
 
-An answer moves from the questions to the agreed text, with the person and the date. The label is what the web board can
-filter, and what a program can read. Labels are in English for that reason; the text is in the language of the
-project.
+Backlog.md 2.1 numbers the questions, keeps who asked and who answered with the date, shows the open ones first in both
+boards and gives their number to a program. A label and a section of the description, the first design, would repeat it
+by hand. Labels are in English, because a program can read them; the text is in the language of the project.
 
 Only functional questions block: those whose answer changes what the product does for its users. The technical ones
 belong to the person who builds the task.
 
 ### 5. Starting is a command
 
-`guild board start <task>` checks and changes in one operation: it refuses a task with the label `open-questions`, a
+`guild board start <task>` checks and changes in one operation: it refuses a task with an open question, a
 finished one, and one of another person unless `--take` is given. Then it sets In Progress and the assignee. This
-is the only rule that a program enforces, because it needs no judgment.
+is the only rule that a program enforces, because it needs no judgment. Backlog.md starts a task with open questions, and
+its lists call it ready.
+
+A task that depends on an unfinished one is different: a person can have a reason to start it, such as a pull request
+that only waits for its merge. Claude says what it waits for and asks.
 
 ### 6. How a merge is detected
 
@@ -145,8 +151,8 @@ interruption it does not share a new task twice. A folder of unknown origin is p
 
 ### 8. The meeting is a skill
 
-`guild-daily` leads the order of the meeting: tasks in progress and blocked, tasks with open questions, tasks
-without an assignee. One person shares the screen and speaks for the team. Each answer is written when it is given,
+`guild-daily` leads the order of the meeting: tasks in progress and blocked, open questions grouped by assignee and
+proposed decisions, tasks without an assignee. Those that unlock others go first. One person shares the screen and speaks for the team. Each answer is written when it is given,
 so an interrupted meeting loses nothing. `guild-task` prepares, starts and blocks a task outside the meeting.
 
 `method.md` stays within its 80 lines and only says when to use each skill.
@@ -158,6 +164,23 @@ its tasks. `guild check` reports the statuses that are missing and does not chan
 It reads them from the main branch of the remote, as the last fetch left it, because the tasks are there. The checkout
 counts only when the clone does not know that branch.
 
+### 10. What the team agrees for more than one task
+
+An answer is about its task. When it is also a rule for later tasks, it becomes a decision of Backlog.md, which keeps
+the question where it was born. Claude proposes it, and only a person accepts it. Before Claude asks a functional
+question, it looks for an accepted decision that answers it, and links it to the task. A decision that stops being true
+is replaced by another one, so the reason of the earlier work stays.
+
+A decision is what the team agreed before the code and why. The rules that the code already follows are the business
+rules of the next change of the roadmap, and a decision can be the origin of one.
+
+Backlog.md does not put the number in the name of the file of a decision. Two people with an open board can then
+share the same number in two files, and Backlog.md refuses to read or accept either. Guild looks at the number inside the
+file, and gives another one to the decision that was not shared.
+
+The documents of Backlog.md, its workspaces of several repositories and its export to a site are not used: nobody has
+needed them yet.
+
 ## Risks / Trade-offs
 
 - **The main branch becomes protected** → the push is refused, nothing is written and the message says what is
@@ -165,4 +188,5 @@ counts only when the clone does not know that branch.
 - **More commits in the main branch** → they have a fixed prefix, so the history can be filtered.
 - **Services other than GitHub Actions that react to a push** → each project configures them. `guild init` says so.
 - **Old copies in the checkouts** → the context of the session and the skills name the current folder.
+- **Too many decisions** → each one is read before a question, so Claude proposes only what later tasks need.
 - **Claude decides which questions are functional** → checked with real sessions; the person can add or remove one.

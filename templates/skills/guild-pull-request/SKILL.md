@@ -1,7 +1,7 @@
 ---
 name: guild-pull-request
 description: Verify a finished change for the last time, write its description with the record of Guild, open its pull request, and merge it if the person says yes. Use at the end of every change of any size, to update an open pull request after a correction, and when the person asks to merge it.
-allowed-tools: Bash(npx --no guild prune:*)
+allowed-tools: Bash(npx --no guild prune:*), Bash(npx --no guild board sync)
 ---
 
 # Pull request
@@ -19,7 +19,8 @@ do not touch it: the record names it and you tell the person.
 
 ## 2. Write the description
 
-Write it in `project.language`, to a file in the temporary folder. Leave that file there and do not mention it.
+Write it in `project.language`, to a new file in the temporary folder, with the repository and the branch in its name,
+because another session can be writing its own. Leave that file there and do not mention it.
 
 1. If the repository has a template, fill it in and keep its headings. Look for `pull_request_template.md`, in any
    case, in the root, `.github` and `docs`, and for the folder `.github/PULL_REQUEST_TEMPLATE`.
@@ -29,12 +30,13 @@ Write it in `project.language`, to a file in the temporary folder. Leave that fi
 
 ## 3. The record
 
-Always these five lines, in this order. Their names stay in English, because a program can look for them. What
+Always these six lines, in this order. Their names stay in English, because a program can look for them. What
 follows each name is in `project.language`.
 
 ```markdown
 ## Guild
 
+- **Task:** T-12.
 - **Size:** medium. Several files, no new architecture.
 - **Specification:** none. @ana chose to go without it.
 - **Tests:** 6 new, each one failed first. The whole suite passes.
@@ -42,6 +44,7 @@ follows each name is in `project.language`.
 - **Security:** the change does not touch the surface.
 ```
 
+- **Task**: its identifier; or that a minor change has none; or that the project has no board; or why there is none.
 - **Size**: the size and its reason.
 - **Specification**: the folder where it is archived; or that a minor change has none; or that there is none and who
   decided it.

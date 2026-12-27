@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { boardFiles } from './folder.js';
+import { boardFiles, tasksFolderIn } from './folder.js';
+import { CONFIG } from './settings.js';
 
 /** What Guild reads of a task. Backlog.md writes it. */
 export interface Task {
@@ -9,21 +10,24 @@ export interface Task {
   title: string;
   status: string;
   assignees: string[];
-  labels: string[];
   /** Last time that the task moved to In Progress. */
   started?: Date;
   /** Path of its file. */
   file: string;
 }
 
-/** The folder of the tasks in a checkout with a board. */
+/** The folder of the tasks in a checkout with a board. It does not exist until somebody creates the first one. */
 export function tasksFolder(place: string): string | undefined {
-  return boardFiles(place)
+  const [found] = boardFiles(place)
     .map((name) => join(place, name))
     .filter((path) => statSync(path).isDirectory())
     .map((path) => join(path, 'tasks'))
     // A folder with the other name can be code of the project.
-    .sort((one, other) => Number(existsSync(other)) - Number(existsSync(one)))[0];
+    .sort((one, other) => Number(existsSync(other)) - Number(existsSync(one)));
+  if (found) return found;
+  const settings = join(place, CONFIG);
+  if (!existsSync(settings)) return undefined;
+  return join(place, tasksFolderIn(readFileSync(settings, 'utf8')) ?? 'backlog', 'tasks');
 }
 
 /** Reads the tasks of a checkout. What is not a task is ignored, so it does not hide the others. */
@@ -49,7 +53,6 @@ function taskIn(file: string): Task | undefined {
     title: String(values.title ?? ''),
     status: String(values.status ?? ''),
     assignees: textsOf(values.assignee),
-    labels: textsOf(values.labels),
     ...(started !== undefined && { started: new Date(started) }),
     file,
   };

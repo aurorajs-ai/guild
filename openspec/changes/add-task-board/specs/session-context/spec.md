@@ -9,6 +9,10 @@ remote that does not answer.
 - **WHEN** Luis opens a session and has T-12 in progress
 - **THEN** Claude knows it without asking
 
+#### Scenario: New board
+- **WHEN** the project has a board and nobody has written a task yet
+- **THEN** Claude knows that the project has a board
+
 #### Scenario: Remote that does not answer
 - **WHEN** the remote does not answer within the time limit
 - **THEN** the session starts with the last known version, and Claude receives that it may be old

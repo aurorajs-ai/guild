@@ -182,7 +182,7 @@ npx --no guild board sync
 ```
 
 `start` puts the task in progress for you, and its branch must be `task/t-12`. It refuses a finished task and one with
-the label `open-questions`. If the task is of another person, it asks for `--take`. `sync` moves a task to Done when
+a question that nobody has answered. If the task is of another person, it asks for `--take`. `sync` moves a task to Done when
 GitHub says that the pull request of its branch was merged to the main branch after the last start. A pull request
 from a fork does not count. It also runs when
 a session starts, and then Claude receives the folder of the current tasks and the ones that you have in progress.

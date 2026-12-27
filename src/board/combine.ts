@@ -14,7 +14,7 @@ export interface Combination {
   accepted: Map<string, Entry | undefined>;
   /** Files whose edit met another version of the same task. */
   refused: string[];
-  /** Old and new number of the tasks that were renumbered. */
+  /** Old and new number of the tasks and decisions that were renumbered. */
   renumbered: Map<string, string>;
 }
 
@@ -61,6 +61,13 @@ export function combine(base: Version, ours: Version, theirs: Version, contents:
       result.refused.push(...files);
       continue;
     }
+    const [first] = files;
+    if (id === first && isDecision(first)) {
+      // Its name is only its title, and two people can write the same one.
+      const others = [...ours.keys()].filter((file) => file !== first);
+      accept(freePath(first, [...theirs.keys(), ...result.accepted.keys(), ...others]), ours.get(first));
+      continue;
+    }
     const parent = [...result.renumbered.keys()].find((old) => id.startsWith(`${old}.`));
     if (parent === undefined && !inBase.has(id) && !inTheirs.has(id)) {
       files.forEach((file) => accept(file));
@@ -79,12 +86,41 @@ export function combine(base: Version, ours: Version, theirs: Version, contents:
     }
   }
 
-  // Before, nobody here had seen another task with that number, so the links are to the new one.
+  // A decision has its number only inside the file, so the same number can be in two files.
+  const isNewDecision = ([file, entry]: [string, Entry | undefined]): boolean =>
+    entry !== undefined && !base.has(file) && isDecision(file);
+  const decisions = [...result.accepted].filter(isNewDecision) as [string, Entry][];
+  if (decisions.length > 0) {
+    const numbers = (version: Version): string[] =>
+      [...version].filter(([file]) => isDecision(file)).flatMap(([, { blob }]) => decisionIn(contents.read(blob)) ?? []);
+    const [known, there] = [new Set(numbers(base)), new Set(numbers(theirs))];
+    const used = new Set([...known, ...there, ...numbers(ours)]);
+    for (const [file, entry] of decisions) {
+      const text = contents.read(entry.blob);
+      const id = decisionIn(text);
+      if (id === undefined) continue;
+      if (known.has(id)) {
+        // It only changes its place, as an archive does. If the team changed it, it stays where it was.
+        if (result.refused.some((other) => base.has(other) && decisionIn(contents.read(base.get(other)!.blob)) === id)) {
+          result.accepted.delete(file);
+          result.refused.push(file);
+        }
+        continue;
+      }
+      if (!there.has(id)) continue;
+      const next = freeId(id, used);
+      used.add(next);
+      result.renumbered.set(id, next);
+      accept(file, { ...entry, blob: contents.write(text.replace(/^id:.*$/m, (line) => replaceId(line, id, next))) });
+    }
+  }
+
+  // Before, nobody here had seen another one with that number, so the links are to the new one.
   const links = [...result.renumbered].filter(([id]) => !inBase.has(id));
   for (const [file, entry] of result.accepted) {
     if (!entry || links.length === 0) continue;
     const text = contents.read(entry.blob);
-    const linked = text.replace(/^(parent_task_id|dependencies):.*(\r?\n[ \t]*- .*)*/gm, (part) =>
+    const linked = text.replace(LINKS, (part) =>
       // At the same time, because the new number of one can be the old one of another.
       part.replace(/[a-z][\w-]*-\d+(\.\d+)*/gi, (id) => {
         const next = links.find(([old]) => old === id.toLowerCase())?.[1];
@@ -94,6 +130,16 @@ export function combine(base: Version, ours: Version, theirs: Version, contents:
     if (linked !== text) accept(file, { ...entry, blob: contents.write(linked) });
   }
   return result;
+}
+
+/** Where a file names other tasks and decisions. The last one is below a question whose answer became a decision. */
+const LINKS =
+  /^(?:(?:parent_task_id|dependencies|decisions|superseded_by|source_question):.*(?:\r?\n[ \t]*- .*)*|Decision: decision-\d+ <!-- promotion)/gm;
+
+const isDecision = (file: string): boolean => /(^|\/)decisions\/[^/]+\.md$/.test(file);
+
+function decisionIn(text: string): string | undefined {
+  return /^id:[ \t]*['"]?(decision-\d+)\b/im.exec(text)?.[1]?.toLowerCase();
 }
 
 /** The task of a file. A new title or an archive changes the path of its file, and it is the same task. */
@@ -115,6 +161,15 @@ function freeId(id: string, taken: ReadonlySet<string>): string {
     next = next.replace(/\d+$/, (digits) => String(Number(digits) + 1).padStart(digits.length, '0'));
   }
   return next;
+}
+
+/** Some systems do not distinguish the case of a name, so a path that differs only in that is not free. */
+function freePath(file: string, others: readonly string[]): string {
+  const taken = new Set(others.map((other) => other.toLowerCase()));
+  const isFree = (path: string): boolean => !taken.has(path.toLowerCase());
+  let path = file;
+  for (let number = 2; !isFree(path); number++) path = file.replace(/\.md$/, `-${number}.md`);
+  return path;
 }
 
 /** Changes only the numbers, so the prefix keeps its capital letters. */
