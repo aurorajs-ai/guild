@@ -33,7 +33,7 @@ Each group is one pull request. A task that depends on the model is checked with
 - [x] 5.2 Write the `guild-task` skill and its lines in `method.md`, within 80 lines; verify in real sessions each scenario of `task-lifecycle` and of the size of a prepared task
 - [x] 5.3 Write the `guild-daily` skill; verify in real sessions each scenario of `task-preparation`, decisions and dependencies included
 - [x] 5.4 Add the task to the record and the branch `task/<id>`, and synchronize after a merge; verify in real sessions a change with a task and a minor one without it
-- [ ] 5.5 Mark the criteria that the review confirms; verify in real sessions each scenario of that requirement
+- [x] 5.5 Mark the criteria that the review confirms; verify in real sessions each scenario of that requirement
 
 ## 6. Integration
 

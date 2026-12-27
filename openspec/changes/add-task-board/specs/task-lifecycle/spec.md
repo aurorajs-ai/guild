@@ -67,7 +67,7 @@ another one stays in To Do.
 
 ### Requirement: Confirmed criteria
 Before the pull request, Claude SHALL mark in the task the acceptance criteria that a reviewer confirmed, and only those.
-The pull request SHALL name the ones that stay without a mark.
+The pull request SHALL name the ones that the review could not confirm.
 
 #### Scenario: Criteria confirmed by the review
 - **WHEN** the review of a task finds its three criteria present

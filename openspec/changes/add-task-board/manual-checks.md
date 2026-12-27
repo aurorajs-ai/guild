@@ -110,6 +110,17 @@ already decided twice; the third session asked about cancelled orders, which nob
 description and a plan of several lines, with quotes, `$0` and `100%`, passed three times: Claude gave both through the
 input, and the main branch had them complete.
 
+The criteria that the review confirms, with the text of the skills after the whole path of section 5. Before it, three of
+three sessions that reached the merge left every criterion without a mark. After it, each case passed three times:
+
+| Case | Result |
+|---|---|
+| Start until the merge | Every criterion marked, after the last review and before the pull request |
+| One criterion asks that two people try the page | Marked all but that one, and the pull request says that nobody has done it |
+| The person wants no review | No criterion marked, and the pull request says who decided it |
+
+One of the six sessions that marked criteria did not read the task again just before, as the skill asks.
+
 Not checked: these sessions on Linux and Windows, with other models, and with a team that speaks at the same time.
 
 ## 5. Whole path on GitHub
@@ -128,8 +139,8 @@ for the meeting and one for the work, each with its own sessions of Claude Code.
 | Merge, after a yes | Merged on GitHub, the branch removed, and `guild board sync` moved T-4 to Done |
 | The first clone | It shows T-4 in Done |
 
-The acceptance criteria of T-4 stayed without a mark in the board, although the reviewer confirmed the six. No
-requirement asks for the marks.
+The acceptance criteria of T-4 stayed without a mark in the board, although the reviewer confirmed the six. The skills
+ask for the marks since then, and section 4 has the result.
 
 ## 6. Evidence of each scenario
 
@@ -161,6 +172,7 @@ and a task whose label is too small. All of them passed. The tests are in `test/
 | Prepared task | `board/state`: starts a prepared task; session; section 5 |
 | Open question, task of another person, clone without identity | `board/state`; session |
 | Task that waits for another one, nobody can answer now, reason, answer in the daily meeting | Session |
+| Criteria confirmed by the review, criterion that only a person can check, change without a review | Session |
 | Merged by a person | `board/state`: brings the changes of the others and ends what was merged. On GitHub, the merge of section 5 was made by Claude |
 | Closed without a merge, started again | `board/state`: leaves a task whose pull request was closed, or was merged before the last start |
 | GitHub out of reach | `board/state`: changes nothing when GitHub cannot be read |

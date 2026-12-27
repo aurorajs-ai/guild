@@ -89,5 +89,5 @@ all of them when there was no review.
 ## 7. Keep the result
 
 The pull request needs these data: how many reviewers there were, how many findings you corrected and discarded
-and why, whether there was a security review and which one, and what nobody could check, with each criterion of the task that
-stays without a mark.
+and why, whether there was a security review and which one, and what nobody could check, with each criterion of the
+task that stays without a mark.
