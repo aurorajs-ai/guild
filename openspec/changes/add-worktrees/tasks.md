@@ -5,8 +5,8 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 1. Measures
 
-- [ ] 1.1 Measure on the three systems, with the npm of Node 22.20: `npx --no guild` from a worktree without packages, an installation of packages in a worktree with a long path, and the stop of a tree of processes; verify that `manual-checks.md` holds each result and correct the design if one fails
-- [ ] 1.2 Record how real sessions behave today in the scenarios of "Every change in a worktree", and with several repositories; verify that `manual-checks.md` holds each result
+- [x] 1.1 Measure on the three systems, with the npm of Node 22.20: `npx --no guild` from a worktree without packages, an installation of packages in a worktree with a long path, and the stop of a tree of processes; verify that `manual-checks.md` holds each result and correct the design if one fails
+- [x] 1.2 Record how real sessions behave today in the scenarios of "Every change in a worktree", and with several repositories; verify that `manual-checks.md` holds each result
 
 ## 2. Profile
 
@@ -18,6 +18,7 @@ Each group is one pull request. A task that depends on the model is checked with
 - [ ] 3.1 Add `guild worktree add` with the branch and the folder; verify with tests on the three systems a new branch, one that exists here or only in the remote, work that continues and a remote out of reach
 - [ ] 3.2 Copy the files of `.worktreeinclude`; verify with tests paths with spaces and accents, a file that Git does not ignore, one that already exists, and that no content is printed
 - [ ] 3.3 Run the preparation and assign the ports; verify with tests a preparation that fails and is repeated, consecutive ports, two creations at the same time and the ports of a worktree that was removed
+- [ ] 3.4 Remove worktrees with long paths in `guild prune`; verify with a test on Windows that the folder and the branch disappear
 
 ## 4. Start and proof
 
