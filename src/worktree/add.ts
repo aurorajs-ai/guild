@@ -5,35 +5,48 @@ import type { Output } from '../cli.js';
 import { reason, runProgram } from '../github.js';
 import { pathInside } from '../install/installation.js';
 import { findProject, repositoryOf } from '../profile/find.js';
-import { parseProfile, type Repository } from '../profile/parse.js';
+import { parseProfile, type Port, type Repository } from '../profile/parse.js';
 import { runCommand } from '../setup/run-command.js';
 import { copyLocalFiles } from './files.js';
 import { worktreesOf } from './list.js';
-import { gitFolder, numberOf, portsOf } from './ports.js';
+import { gitFolder, listOf, numberOf, portsOf } from './ports.js';
+
+/** A worktree with its local files and its ports. */
+export interface Place {
+  path: string;
+  number: number;
+  ports: Port[];
+}
 
 /**
  * Creates the worktree of a branch, or uses the one that it has, and leaves it ready to work: with the local files,
- * its ports and the preparation of the project. The values come from the checkout of the folder, because during the
- * setup they are not in a commit yet. Returns the exit code.
+ * its ports and the preparation of the project. Returns the exit code.
  */
 export async function addWorktree(folder: string, branch: string, output: Output): Promise<number> {
-  const { current, main } = repositoryOf(folder);
   const values = valuesOf(folder);
-  const path = placeOf(main, branch, values.branch);
-
-  copyLocalFiles(main, path, current, output);
-  const ports = portsOf(numberOf(path, values.ports ?? []), values.ports ?? []);
+  const { path, ports } = createPlace(folder, branch, values, output);
   if (!(await prepare(path, values.worktree?.prepare, output))) {
     output.err(`guild: the worktree is not ready. It stays in ${path}, and the same command prepares it again\n`);
     return 1;
   }
-  const own = ports.length > 0 ? `, with ${ports.map(({ name, port }) => `${name} ${port}`).join(' and ')}` : '';
-  output.out(`${branch} has its worktree${own}:\n${path}\n`);
+  output.out(`${branch} has its worktree${ports.length > 0 ? `, with ${listOf(ports)}` : ''}:\n${path}\n`);
   return 0;
 }
 
-/** What the profile says of the repository of a folder. It can be a repository that the profile does not have. */
-function valuesOf(folder: string): Partial<Repository> {
+/** Finds or creates the worktree of a branch, with the local files and the ports, and without its preparation. */
+export function createPlace(folder: string, branch: string, values: Partial<Repository>, output: Output): Place {
+  const { current, main } = repositoryOf(folder);
+  const path = placeOf(main, branch, values.branch);
+  copyLocalFiles(main, path, current, output);
+  const number = numberOf(path, values.ports ?? []);
+  return { path, number, ports: portsOf(number, values.ports ?? []) };
+}
+
+/**
+ * What the profile says of the repository of a folder. It is the profile of that checkout, because during the setup its
+ * values are not in a commit yet. The profile can lack the repository.
+ */
+export function valuesOf(folder: string): Partial<Repository> {
   const { profile, repo } = findProject(folder);
   const { repos } = parseProfile(readFileSync(profile, 'utf8'));
   return repos?.find(({ id, path }) => (repo ? id === repo : path && pathInside(path) === '.')) ?? {};
@@ -52,7 +65,7 @@ function placeOf(main: string, branch: string, mainBranch: string | null | undef
   // Somebody deleted the folder, and Git still has its record.
   if (used) git(main, 'worktree', 'remove', '--force', used.path);
 
-  const path = join(main, '.claude', 'worktrees', branch.replace(/^task\//, '').replaceAll('/', '-'));
+  const path = folderFor(main, branch);
   if (existsSync(path) && readdirSync(path).length > 0) {
     throw new Error(`${path} already has something else. Move it away and try again`);
   }
@@ -63,6 +76,10 @@ function placeOf(main: string, branch: string, mainBranch: string | null | undef
     create(main, '-b', branch, from === branch ? '--track' : '--no-track', path, `refs/remotes/origin/${from}`);
   }
   return path;
+}
+
+export function folderFor(main: string, branch: string): string {
+  return join(main, '.claude', 'worktrees', branch.replace(/^task\//, '').replaceAll('/', '-'));
 }
 
 /** Runs the hooks of the project, as in any other worktree. */

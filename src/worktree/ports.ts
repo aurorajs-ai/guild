@@ -29,6 +29,10 @@ export function portsOf(number: number, ports: readonly Port[]): Port[] {
   return ports.map(({ name, port }) => ({ name, port: port + number }));
 }
 
+export function listOf(ports: readonly Port[]): string {
+  return ports.map(({ name, port }) => `${name} ${port}`).join(' and ');
+}
+
 export function gitFolder(checkout: string, which: string): string {
   return git(checkout, 'rev-parse', '--path-format=absolute', which).trim();
 }

@@ -108,6 +108,15 @@ missing or a port that is fixed appears as a step that fails. It stops the whole
 that is the group of processes, first with `SIGTERM` and then with `SIGKILL`. On Windows it is `taskkill /T /F`, before the
 first process ends, because afterwards Windows does not find the others.
 
+The application has three minutes to answer and ten seconds to end by itself. Before the start, Guild looks whether
+another program already uses the ports, because its answer would look like the one of the application. An application
+without ports passes when it does not end by itself in five seconds. The start is tried also when the tests fail, because
+both results help to correct the profile. If the process of Guild is killed, it cannot remove the trial, and the next
+trial does it.
+
+`guild start` does not create a group: the application stays in the terminal of the person, and it receives Ctrl-C as
+without Guild.
+
 ### 7. The study is part of `/guild-setup`
 
 The interview reaches the new values in its order, and then reads `worktrees.md`, beside `SKILL.md`. That file says what to
