@@ -435,6 +435,39 @@ describe('an open board that meets a problem', { timeout: 60_000 }, () => {
     edit(board, 'decision', 'view', '3');
   });
 
+  it.each(['Prices', 'prices'])('keeps two decisions when another person had just used the title Prices for %s', (title) => {
+    command(luis, 'task', 'create', 'One');
+    const board = prepareOpenBoard(ana);
+    edit(board, 'task', 'ask', '1', 'With tax?');
+    edit(board, 'task', 'answer', '1', '1', 'Never');
+    edit(board, 'task', 'promote-answer', '1', '1', '--title', title);
+    command(luis, 'decision', 'create', 'Prices', '--decision', 'Always');
+
+    syncOpenBoard(board);
+
+    expect(decision('Prices')).toMatch(/^id: decision-1$[^]*Always/m);
+    expect(decision(`${title}-2`)).toMatch(/^id: decision-2$[^]*Never/m);
+    expect(shared('t-1')).toMatch(/^Decision: decision-2 /m);
+    // Two names that a system cannot distinguish would look like an edit that nobody made.
+    command(luis, 'decision', 'accept', '2');
+    command(ana, 'decision', 'accept', '1');
+    expect(syncOpenBoard(board)).toEqual({ shared: true, notices: [] });
+  });
+
+  it('does not leave a decision in two places when it was archived here and changed there', () => {
+    command(luis, 'decision', 'create', 'Prices');
+    const board = prepareOpenBoard(ana);
+    edit(board, 'decision', 'archive', '1');
+    command(luis, 'decision', 'accept', '1');
+
+    const { notices } = syncOpenBoard(board);
+
+    expect(git(remote, 'ls-tree', '-r', '--name-only', 'main')).not.toContain('archive/decisions/Prices');
+    expect(decision('Prices')).toMatch(/^status: accepted$/m);
+    expect(notices.join()).toContain('guild-board.kept');
+    edit(board, 'decision', 'view', '1');
+  });
+
   it('keeps the link of a decision to the question of a task that receives another number', () => {
     const board = prepareOpenBoard(ana);
     edit(board, 'task', 'create', 'Of Ana');

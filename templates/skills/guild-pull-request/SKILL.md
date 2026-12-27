@@ -44,7 +44,7 @@ follows each name is in `project.language`.
 - **Security:** the change does not touch the surface.
 ```
 
-- **Task**: its identifier; or that a minor change has none; or that the project has no board.
+- **Task**: its identifier; or that a minor change has none; or that the project has no board; or why there is none.
 - **Size**: the size and its reason.
 - **Specification**: the folder where it is archived; or that a minor change has none; or that there is none and who
   decided it.

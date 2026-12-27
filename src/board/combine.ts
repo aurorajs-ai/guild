@@ -61,6 +61,13 @@ export function combine(base: Version, ours: Version, theirs: Version, contents:
       result.refused.push(...files);
       continue;
     }
+    const [first] = files;
+    if (id === first && isDecision(first)) {
+      // Its name is only its title, and two people can write the same one.
+      const others = [...ours.keys()].filter((file) => file !== first);
+      accept(freePath(first, [...theirs.keys(), ...result.accepted.keys(), ...others]), ours.get(first));
+      continue;
+    }
     const parent = [...result.renumbered.keys()].find((old) => id.startsWith(`${old}.`));
     if (parent === undefined && !inBase.has(id) && !inTheirs.has(id)) {
       files.forEach((file) => accept(file));
@@ -91,8 +98,16 @@ export function combine(base: Version, ours: Version, theirs: Version, contents:
     for (const [file, entry] of decisions) {
       const text = contents.read(entry.blob);
       const id = decisionIn(text);
-      // One that was here before only changes its place, as an archive does.
-      if (id === undefined || known.has(id) || !there.has(id)) continue;
+      if (id === undefined) continue;
+      if (known.has(id)) {
+        // It only changes its place, as an archive does. If the team changed it, it stays where it was.
+        if (result.refused.some((other) => base.has(other) && decisionIn(contents.read(base.get(other)!.blob)) === id)) {
+          result.accepted.delete(file);
+          result.refused.push(file);
+        }
+        continue;
+      }
+      if (!there.has(id)) continue;
       const next = freeId(id, used);
       used.add(next);
       result.renumbered.set(id, next);
@@ -146,6 +161,15 @@ function freeId(id: string, taken: ReadonlySet<string>): string {
     next = next.replace(/\d+$/, (digits) => String(Number(digits) + 1).padStart(digits.length, '0'));
   }
   return next;
+}
+
+/** Some systems do not distinguish the case of a name, so a path that differs only in that is not free. */
+function freePath(file: string, others: readonly string[]): string {
+  const taken = new Set(others.map((other) => other.toLowerCase()));
+  const isFree = (path: string): boolean => !taken.has(path.toLowerCase());
+  let path = file;
+  for (let number = 2; !isFree(path); number++) path = file.replace(/\.md$/, `-${number}.md`);
+  return path;
 }
 
 /** Changes only the numbers, so the prefix keeps its capital letters. */

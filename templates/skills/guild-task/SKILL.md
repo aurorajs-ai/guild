@@ -50,8 +50,8 @@ If it is for now, ask the questions here, write the answers, and start it.
 - If the answer changes what the task asks for, correct its description and its criteria too.
 - If it leaves a case without an answer, ask it. If nobody knows, record it as another question.
 - If somebody must find the answer out, write who: `board run task edit <id> --comment "Question 1: Marta must
-  answer"`. From then on only the answer of Marta closes it, or a person who says that this question no longer waits
-  for that person. "Do what you recommend" does not say it: the question stays open, and you say so.
+  answer"`. From then on only the answer of Marta closes it, or a person who says that Marta is no longer needed.
+  "Do what you recommend" does not say it: the question stays open, and you say so.
 
 An answer can also be a rule for later work, such as how prices are shown in every page. When it can apply outside of the
 task, ask the person whether it is one, unless they already said it. With a yes:
@@ -78,7 +78,7 @@ When the team changes a decision, do not edit its text: create and accept the ne
    - **It is finished**: the new work needs another task.
 5. Continue with the method, in the branch `task/<id>`, in lower case.
 
-If the work turns out to be larger, change the label.
+If the work turns out to be larger, change the label: `--remove-label size:<old> --add-label size:<new>`.
 
 ## A question that appears during the work
 

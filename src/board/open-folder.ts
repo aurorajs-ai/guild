@@ -272,7 +272,7 @@ function finish(board: OpenBoard, pending: Pending): string[] {
   const inNext = new Set([...next.keys()].map(idOf));
   for (const [id, copies] of moved) {
     if (copies.length > 0 && !inNext.has(id)) {
-      notices.push(`The team removed ${id} or moved its folder, so yours was not shared. It is in ${copies.join(', ')}`);
+      notices.push(`The team changed, moved or removed ${id}, so yours was not shared. It is in ${copies.join(', ')}`);
       continue;
     }
     const yours = copies.length > 0 ? `, and yours is in ${copies.join(', ')}` : '';

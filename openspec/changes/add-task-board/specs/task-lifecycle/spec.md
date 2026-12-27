@@ -61,6 +61,10 @@ another one stays in To Do.
 - **WHEN** Claude blocks a task
 - **THEN** the task says what is needed and from whom
 
+#### Scenario: Answer in the daily meeting
+- **WHEN** the daily meeting gives the only answer that a blocked task needed
+- **THEN** the answer is in the task and the task is in To Do, and nobody starts it during the meeting
+
 ### Requirement: Done after the merge
 A task SHALL move to Done when Guild detects that its pull request was merged, and not before. An open pull request
 stays In Progress. Guild SHALL look for it when a session starts, with `guild board sync` and after a merge that

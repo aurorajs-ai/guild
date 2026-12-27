@@ -49,6 +49,10 @@ the one that is shared later SHALL receive another number before anybody else se
 - **WHEN** Ana and Luis make a decision from an answer, each one in an open board
 - **THEN** both decisions are shared with different numbers, and each question keeps the link to its own
 
+#### Scenario: Two decisions with the same title
+- **WHEN** Ana and Luis create at the same time decisions whose titles are equal or differ only in capital letters
+- **THEN** both are shared, in files with different names, and the board keeps working on the three systems
+
 ### Requirement: No text is lost
 When the task that a command edits changed in the remote during the operation, Guild SHALL NOT overwrite it.
 

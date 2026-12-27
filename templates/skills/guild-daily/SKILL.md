@@ -19,7 +19,8 @@ person, and `board run task view <id> --plain` for each. Give the questions, off
 
 ## 1. State
 
-Read `board run task list --plain`, `board run task flow` and the comments of the blocked tasks. Say in a few lines:
+Read `board run task list --exclude-status Done --json`, which has the assignees and the number of open questions,
+`board run task flow`, `board run decision list --plain` and the comments of the blocked tasks. Say in a few lines:
 
 - the tasks in progress, with who has them;
 - the blocked ones, with what is needed and from whom;
@@ -42,6 +43,9 @@ Go in this order, and ask about one thing in each message. The team is in a meet
 
 Write each answer and each assignment before the next message, so that nothing is lost if the meeting stops. If nobody
 knows an answer, ask who will find it out, write that name in the task, and go on. Do not insist.
+
+When a blocked task has what it needed, move it to To Do: `board run task edit <id> -s "To Do"`. Its assignee starts it
+after the meeting.
 
 ## 3. End
 
