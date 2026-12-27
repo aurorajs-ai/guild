@@ -217,7 +217,8 @@ repos:
     const task = done(ana, 'npx --no guild board run task view 1 --plain');
     expect(task).toContain('In Progress');
     expect(task).toContain('@luis');
-    for (const clone of [ana, luis]) expect(git(clone, 'status', '--porcelain')).toBe('');
+    // As the person sees it, with the line endings of the machine.
+    for (const clone of [ana, luis]) expect(done(clone, 'git status --porcelain')).toBe('');
 
     const { skills, context } = session(luis);
     expect(skills).toEqual(expect.arrayContaining(['guild-task', 'guild-daily']));
