@@ -37,6 +37,7 @@ moves to the project profile.
 | 9 | Statuses: To Do, Queued, In Progress, Blocked, Done | An open pull request stays in In Progress |
 | 10 | The dispatcher is automatic and uses frontier models only | No local-model lane to maintain |
 | 11 | macOS, Linux and native Windows are supported; WSL is not required | Developers keep their current environment |
+| 12 | Every change goes in its own worktree, and the flow stays as close to Catalyst as possible | Several agents can work at the same time, and that flow already works |
 
 ### Notes on the decisions
 
@@ -66,6 +67,10 @@ request was merged, and move an abandoned In Progress task to Blocked.
 `systemd` and Windows Task Scheduler. Each machine runs only the tasks of its own developer. A person
 always decides the merge.
 
+**Worktrees (12).** Decided on 2026-12-27; until change 4 is built, the method asks only for a branch. The main checkout stays
+in the main branch. How a worktree is prepared and which ports it uses depend on the technology, so they are in the
+profile and `/guild-setup` studies them.
+
 **Windows (11).** Hooks and commands are written in Node, not Bash. No feature requires symbolic
 links. Tests run on the three systems.
 
@@ -83,8 +88,9 @@ links. Tests run on the three systems.
 2. **Working method**: triage, TDD, reviews and a record in each pull request.
 3. **Board**: statuses, several developers, functional questions settled before the work starts. One repository
    at first; several when a project needs it.
-4. **Project knowledge**: business rules and processes.
-5. **Dispatcher**: queue, worktrees, agent runs and automatic start on the three systems.
+4. **Worktrees**: each change in its own folder, prepared and with its own ports, whatever the technology.
+5. **Dispatcher**: queue, agent runs and automatic start on the three systems.
+6. **Project knowledge**: business rules and processes.
 
 Changes 1 to 4 are tried in a real project before change 5 is finished.
 
