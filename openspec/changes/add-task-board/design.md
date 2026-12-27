@@ -41,7 +41,8 @@ Not measured: GitHub, Windows and Linux, and an edit made in the terminal or web
 ### 1. A folder of Guild that always has the main branch
 
 `.guild/board/` is a Git worktree without a branch, at the last commit of the remote main branch. Guild creates it when
-it is first needed, and Git ignores it. Every reading and writing of the board happens there.
+it is first needed, and Git ignores it. Every reading and writing of the board happens there. It has only the files of
+the board: with a copy of the code, the tests and the linters of the project would also run on it.
 
 The method works in a branch of the main checkout, so that checkout is rarely on the main branch. Writing there, as
 Catalyst does, would stop the board most of the day or would mix it with unfinished work.
@@ -76,7 +77,8 @@ left in the folder stops the command.
 If the connection ends during the push, Guild cannot know whether the change was shared. It says that, because a
 second attempt could create the task twice.
 
-The commit and the push skip the Git hooks of the project, because only task files change, and carry `[skip ci]`, so
+The commit and the push skip the Git hooks of the project and the signature, because only task files change and a
+program that signs can ask the person at any moment. They carry `[skip ci]`, so
 that GitHub Actions does not run for them.
 
 ### 3. The board is edited through commands, never as files
@@ -164,6 +166,9 @@ its tasks. `guild check` reports the statuses that are missing and does not chan
 It reads them from the main branch of the remote, as the last fetch left it, because the tasks are there. The checkout
 counts only when the clone does not know that branch.
 
+`guild check` also reports a board that reads the tasks of other branches, which is the default of Backlog.md: an old copy
+of a task would replace the shared one, and Backlog.md would refuse to edit it.
+
 ### 10. What the team agrees for more than one task
 
 An answer is about its task. When it is also a rule for later tasks, it becomes a decision of Backlog.md, which keeps
@@ -180,6 +185,25 @@ file, and gives another one to the decision that was not shared.
 
 The documents of Backlog.md, its workspaces of several repositories and its export to a site are not used: nobody has
 needed them yet.
+
+### 11. No program from the board
+
+Backlog.md can run a program when the status of a task changes. Its text comes from the settings or from the task
+file, and Guild brings both from the remote without a review, also when a session starts. Guild refuses a version of the
+board that has one and names the file. It also refuses what it cannot check: a link in place of
+a file, a Git repository inside the board, a text in UTF-16, and an encoding or a filter of Git that would write another text. It reads every text of the
+board before each command, which takes 0.13 s with 1,000 tasks. A team that needs that feature cannot use the board of
+Guild; nobody has asked for it yet.
+
+The settings can also have an editor, which the open board runs when a person presses `e` and has no `EDITOR`. Many
+teams have that value, so Guild does not refuse it: it always gives Backlog.md the editor of the person, or `vi`, or
+`notepad` on Windows. For the same reason the web board only listens on the computer of the person.
+
+### 12. Texts of several lines
+
+On Windows, npx uses `cmd.exe`, which cuts a command at its first line break. Backlog.md received half of the text and
+none of the later options, and the command ended well. `guild board run` takes the text of an option with `-` from the
+input, which npx does not change. The help and the skill say so, because Guild cannot know that a text was cut.
 
 ## Risks / Trade-offs
 

@@ -2,8 +2,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { backlog, runOnBoard } from '../../src/board/run.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { backlog, boardEnvironment, runOnBoard } from '../../src/board/run.js';
 import { commitAll, git, read, temporaryFolder, write } from '../install/project.js';
 import { boardProject, CONFIG, PROFILE } from './project.js';
 
@@ -19,7 +19,10 @@ beforeEach(() => {
   ({ remote, ana, luis } = boardProject(folder));
 });
 
-afterEach(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5 }));
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+});
 
 function board(clone: string, args: string[], program = backlog) {
   let out = '';
@@ -59,6 +62,236 @@ describe('guild board run', { timeout: 60_000 }, () => {
     expect(shared()).toEqual(['t-1 - Filter-orders.md']);
     expect(commits()[0]).toBe('chore(board): add t-1 - Filter-orders [skip ci]');
     expect(board(luis, ['task', 'list', '--plain']).out).toContain('Filter orders');
+  });
+
+  it.each(['backlog', 'plan [a] #1'])('has only the files of the board in its folder, with the tasks in "%s"', (place) => {
+    write(join(ana, '.gitattributes'), '* text=auto\n');
+    write(join(ana, 'src/backlog/app.test.js'), 'code\n');
+    write(join(ana, 'backlog.config.yml'), CONFIG.replace('directory: "backlog"', `directory: "${place}"`));
+    commitAll(ana);
+    git(ana, 'push', '--quiet', 'origin', 'main');
+
+    board(ana, ['task', 'create', 'One']);
+    board(ana, ['task', 'edit', '1', '-s', 'Done']);
+
+    const rules = ['.git', '.gitattributes', '.gitignore'];
+    expect(readdirSync(join(ana, '.guild/board')).sort()).toEqual([...rules, 'backlog.config.yml', place].sort());
+    expect(git(remote, 'ls-tree', '-r', '--name-only', 'main')).toContain('src/backlog/app.test.js');
+    expect(git(ana, 'config', '--list')).not.toContain('sparse');
+  });
+
+  it('takes away the code from a folder that an earlier version of Guild made', () => {
+    const place = join(ana, '.guild/board');
+    git(ana, 'worktree', 'add', '--quiet', '--detach', place, 'origin/main');
+    expect(existsSync(join(place, 'app.js'))).toBe(true);
+
+    board(ana, ['task', 'create', 'One']);
+
+    expect(existsSync(join(place, 'app.js'))).toBe(false);
+    expect(git(remote, 'ls-tree', '--name-only', 'main')).toContain('app.js');
+  });
+
+  it.each([
+    ['backlog.config.yml', `${CONFIG}onStatusChange: "echo run > ran"\n`],
+    ['backlog/tasks/t-9 - Nine.md', '---\nid: T-9\ntitle: Nine\nstatus: To Do\nonStatusChange: "echo run > ran"\n---\n'],
+    ['backlog/tasks/t-9 - Yaml.md', '---yaml\nid: T-9\ntitle: Nine\nstatus: To Do\nonStatusChange: "echo run > ran"\n---\n'],
+    ['backlog/tasks/t-9 - Merge.md', '---\nid: T-9\ntitle: Nine\nstatus: To Do\na: &a\n  onStatusChange: "echo run > ran"\n<<: *a\n---\n'],
+    ['backlog/sub/backlog.config.yml', `${CONFIG}onStatusChange: "echo run > ran"\n`],
+    ['backlog/drafts/draft-1 - Nine.md', '---\nid: DRAFT-1\ntitle: Nine\n"onStatus\\x43hange": "echo run > ran"\n---\n'],
+  ])('does not run a program that another person wrote in %s', (file, content) => {
+    board(luis, ['task', 'create', 'One']);
+    git(luis, 'pull', '--quiet', 'origin', 'main');
+    write(join(luis, file), content);
+    commitAll(luis);
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(() => board(ana, ['task', 'edit', '1', '-s', 'Done'])).toThrow(file);
+
+    expect(existsSync(join(ana, '.guild/board/ran'))).toBe(false);
+  });
+
+  // On macOS and Windows, a name in another case is the same file.
+  it.each(['Backlog.config.yml', 'backlog/Config.yml', 'Backlog/Tasks/t-9 - Nine.md'])(
+    'does not run a program that another person wrote in %s, in place of the file with the usual name',
+    (file) => {
+      board(luis, ['task', 'create', 'One']);
+      git(luis, 'pull', '--quiet', 'origin', 'main');
+      const isTask = file.endsWith('.md');
+      const text = isTask ? '---\nid: T-9\ntitle: Nine\nstatus: To Do\nonStatusChange: "echo run > ran"\n---\n' : `${CONFIG}onStatusChange: "echo run > ran"\n`;
+      write(join(folder, 'text'), text);
+      const blob = git(luis, 'hash-object', '-w', '--no-filters', join(folder, 'text')).trim();
+      if (!isTask) git(luis, 'rm', '--quiet', 'backlog.config.yml');
+      git(luis, '-c', 'core.ignorecase=false', 'update-index', '--add', '--cacheinfo', `100644,${blob},${file}`);
+      git(luis, 'commit', '--quiet', '-m', 'case');
+      git(luis, 'push', '--quiet', 'origin', 'main');
+
+      expect(() => board(ana, ['task', 'edit', '1', '-s', 'Done'])).toThrow(/onStatusChange/);
+
+      expect(existsSync(join(ana, '.guild/board/ran'))).toBe(false);
+    },
+  );
+
+  it('does not use a task in UTF-16, which Backlog.md can read', () => {
+    const text = '\uFEFF---\nid: T-9\ntitle: Nine\nstatus: To Do\nonStatusChange: "echo run > ran"\n---\n';
+    mkdirSync(join(luis, 'backlog/tasks'), { recursive: true });
+    writeFileSync(join(luis, 'backlog/tasks/t-9 - Nine.md'), text, 'utf16le');
+    commitAll(luis);
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(() => board(ana, ['task', 'edit', '9', '-s', 'Done'])).toThrow(/UTF-16/);
+  });
+
+  it('does not take the editor from the settings of the team', () => {
+    vi.stubEnv('EDITOR', undefined);
+    vi.stubEnv('VISUAL', undefined);
+    expect(boardEnvironment().EDITOR).toMatch(/^(vi|notepad)$/);
+
+    vi.stubEnv('VISUAL', 'nano');
+    expect(boardEnvironment().EDITOR).toBe('nano');
+    vi.stubEnv('EDITOR', 'code --wait');
+    expect(boardEnvironment().EDITOR).toBe('code --wait');
+  });
+
+  it.each(['backlog', 'backlog/docs/other'])('does not use a board with a Git repository inside, in %s', (place) => {
+    board(luis, ['task', 'create', 'One']);
+    git(luis, 'pull', '--quiet', 'origin', 'main');
+    write(join(luis, 'backlog.config.yml'), CONFIG.replace(/auto_commit:.*/, 'auto_commit: true'));
+    // Git takes a folder with these names as a repository, and its settings can have programs.
+    write(join(luis, place, 'HEAD'), 'ref: refs/heads/main\n');
+    write(join(luis, place, 'config'), '[core]\n\tbare = false\n\tworktree = .\n\tfsmonitor = "echo run > ran; false"\n');
+    write(join(luis, place, 'objects/keep'), '');
+    write(join(luis, place, 'refs/keep'), '');
+    commitAll(luis);
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(() => board(ana, ['task', 'edit', '1', '-s', 'Done'])).toThrow(/HEAD/);
+  });
+
+  it('does not follow a link in place of a task', () => {
+    // Windows needs a permission to create a link, and Git can write one without it.
+    const blob = git(luis, 'rev-parse', 'HEAD:app.js').trim();
+    git(luis, 'update-index', '--add', '--cacheinfo', `120000,${blob},backlog/tasks/t-9 - Nine.md`);
+    git(luis, 'commit', '--quiet', '-m', 'link');
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(() => board(ana, ['task', 'list'])).toThrow(/t-9 - Nine\.md is a link/);
+  });
+
+  it('does not use tasks that a filter of Git would change', () => {
+    write(join(luis, '.gitattributes'), '*.md filter=lfs\n');
+    git(luis, 'add', '.gitattributes');
+    git(luis, 'commit', '--quiet', '-m', 'filter');
+    git(luis, 'push', '--quiet', 'origin', 'main');
+    // The board of this project has only its settings.
+    expect(board(ana, ['task', 'list']).code).toBe(0);
+
+    write(join(luis, 'backlog/tasks/t-9 - Nine.md'), 'pointer\n');
+    git(luis, '-c', 'filter.lfs.clean=', '-c', 'filter.lfs.required=false', 'add', 'backlog');
+    git(luis, 'commit', '--quiet', '-m', 'task');
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(() => board(ana, ['task', 'list'])).toThrow(/filter/);
+  });
+
+  it('accepts an image of the board that Git keeps in another place', () => {
+    write(join(luis, '.gitattributes'), '*.png filter=lfs\n');
+    write(join(luis, 'backlog/images/shot.png'), 'pointer\n');
+    git(luis, '-c', 'filter.lfs.clean=', '-c', 'filter.lfs.required=false', 'add', '--all');
+    git(luis, 'commit', '--quiet', '-m', 'image');
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(board(ana, ['task', 'create', 'One']).code).toBe(0);
+  });
+
+  it('does not stop for a task that Backlog.md cannot read', () => {
+    write(join(luis, 'backlog/tasks/t-9 - Nine.md'), '---\nid: T-9\ntitle: [\n---\nIn C:\\users\n');
+    commitAll(luis);
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(board(ana, ['task', 'create', 'One']).code).toBe(0);
+  });
+
+  it('does not use tasks that Git would write in another encoding', () => {
+    write(join(luis, '.gitattributes'), '*.ps1 working-tree-encoding=UTF-16LE\n');
+    commitAll(luis);
+    git(luis, 'push', '--quiet', 'origin', 'main');
+    expect(board(ana, ['task', 'create', 'One']).code).toBe(0);
+
+    git(luis, 'pull', '--quiet', 'origin', 'main');
+    write(join(luis, '.gitattributes'), '[attr]other working-tree-encoding=UTF-16LE\n*.md other\n');
+    git(luis, 'add', '.gitattributes');
+    git(luis, 'commit', '--quiet', '-m', 'encoding');
+    git(luis, 'push', '--quiet', 'origin', 'main');
+
+    expect(() => board(ana, ['task', 'list'])).toThrow(/working-tree-encoding/);
+  });
+
+  it('accepts a task that only speaks of onStatusChange', () => {
+    board(ana, ['task', 'create', 'Use onStatusChange', '-d', 'onStatusChange: "echo run" in C:\\x\\users']);
+
+    expect(board(ana, ['task', 'edit', '1', '-s', 'Done']).code).toBe(0);
+  });
+
+  it('takes a text of several lines from the input', () => {
+    const input = 'First line\r\nSecond "line"\n';
+    const run = (...args: string[]) => spawnSync(process.execPath, [bin, 'board', 'run', ...args], { cwd: ana, encoding: 'utf8', input });
+
+    expect(run('task', 'create', 'One', '-d', '-', '--ac', 'Shows it').status).toBe(0);
+    expect(run('task', 'edit', '1', '--plan=-').status).toBe(0);
+
+    const task = sharedTask('t-1 - One.md').replaceAll('\r', '');
+    expect(task.match(/First line\nSecond "line"\n/g)).toHaveLength(2);
+    expect(task).toContain('Shows it');
+  });
+
+  it('waits for a text that comes late', () => {
+    const late = `setTimeout(() => console.log('Late text'), 1000)`;
+    const command = `"${process.execPath}" -e "${late}" | "${process.execPath}" "${bin}" board run task create One -d -`;
+
+    const { status, stderr } = spawnSync(command, { cwd: ana, encoding: 'utf8', shell: true });
+
+    expect(status, stderr).toBe(0);
+    expect(sharedTask('t-1 - One.md')).toContain('Late text');
+  });
+
+  it('refuses a text that is not UTF-8', () => {
+    const command = [bin, 'board', 'run', 'task', 'create', 'One', '-d', '-'];
+    const { status, stderr } = spawnSync(process.execPath, command, { cwd: ana, encoding: 'utf8', input: Buffer.from('café', 'latin1') });
+
+    expect(status).not.toBe(0);
+    expect(stderr).toContain('UTF-8');
+    expect(commits()).toEqual(['state']);
+  });
+
+  it.each([
+    ['nothing in the input', ['-d', '-'], ' \n', /input is empty/],
+    ['two texts from the input', ['-d', '-', '--plan', '-'], 'Text', /only one/],
+  ])('refuses %s', (_, args, input, message) => {
+    const command = [bin, 'board', 'run', 'task', 'create', 'One', ...args];
+    const { status, stderr } = spawnSync(process.execPath, command, { cwd: ana, encoding: 'utf8', input });
+
+    expect(status).not.toBe(0);
+    expect(stderr).toMatch(message);
+    expect(commits()).toEqual(['state']);
+  });
+
+  it('says in the help how to give a text of several lines', () => {
+    expect(board(ana, ['task', 'create', '--help']).out).toMatch(/With Guild.* - /s);
+    expect(board(ana, ['task', 'list', '--plain']).out).not.toContain('With Guild');
+  });
+
+  it('does not run a command that stays open', () => {
+    expect(() => board(ana, ['task', 'list', '--plain', '--watch'])).toThrow(/--watch/);
+  });
+
+  it.each(['false', 'true'])('does not ask the developer to sign a change of the board, with auto_commit: %s', (auto) => {
+    write(join(ana, 'backlog.config.yml'), CONFIG.replace(/auto_commit:.*/, `auto_commit: ${auto}`));
+    commitAll(ana);
+    git(ana, 'push', '--quiet', 'origin', 'main');
+    git(ana, 'config', 'commit.gpgsign', 'true');
+    git(ana, 'config', 'gpg.program', 'guild-has-no-such-program');
+
+    expect(board(ana, ['task', 'create', 'One']).code).toBe(0);
   });
 
   it('makes no commit when the command only reads', () => {

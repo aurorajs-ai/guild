@@ -105,4 +105,68 @@ What the rounds corrected:
 In the daily meeting, the first answer was in the main branch before the next message, so a meeting that stops loses
 nothing. An answer for one filter did not become a decision.
 
+After the instruction for texts of several lines changed: later, dependency and start passed three times each, and
+already decided twice; the third session asked about cancelled orders, which nobody had decided. A new case, a task with a
+description and a plan of several lines, with quotes, `$0` and `100%`, passed three times: Claude gave both through the
+input, and the main branch had them complete.
+
 Not checked: these sessions on Linux and Windows, with other models, and with a team that speaks at the same time.
+
+## 5. Whole path on GitHub
+
+2026-12-27, macOS, the trial project: a private repository of GitHub with a small web application. Two new clones, one
+for the meeting and one for the work, each with its own sessions of Claude Code.
+
+| Step | Result |
+|---|---|
+| Three requests for later, each one in a new session | T-4 without questions, T-5 and T-6 with one question each. No branch and no code |
+| Daily meeting | The two answers written with the person who decided. One was a rule and became `decision-1`; the other stayed in its task |
+| A question that the team leaves for another day | Its task did not change |
+| A task for a person who is not in the profile | Not assigned, and Claude said how to add the person |
+| "Let's work on T-4" in the other clone | In progress, in the branch `task/t-4`, with the tests first and one reviewer |
+| Pull request | Its record has `Task: T-4`, and the 3 checks passed |
+| Merge, after a yes | Merged on GitHub, the branch removed, and `guild board sync` moved T-4 to Done |
+| The first clone | It shows T-4 in Done |
+
+The acceptance criteria of T-4 stayed without a mark in the board, although the reviewer confirmed the six. No
+requirement asks for the marks.
+
+## 6. Evidence of each scenario
+
+"Session" is a real session of section 4 or one of these, which ran three times each with the final text of the skills:
+a question about a finished task, a project with two code repositories, a pull request template in a project in Spanish,
+and a task whose label is too small. All of them passed. The tests are in `test/`.
+
+| Scenario | Evidence |
+|---|---|
+| Decision of a finished task | Session |
+| Another clone | `board/run`: shares a new task with the other clones; `packed` |
+| Without a connection | `board/run`: changes nothing without a connection |
+| Protected main branch (board) | `board/run`: changes nothing when the remote refuses the push |
+| Unfinished work | `board/run`: does not touch the unfinished work of the developer |
+| Tests of the project | `board/run`: has only the files of the board in its folder |
+| Description of two lines | `packed`: keeps a text of several lines |
+| Editor in the settings | `board/run`: does not take the editor from the settings of the team |
+| Address of the web board | `board/open`: opens the web board only for this computer |
+| Program in a task | `board/run`: does not run a program that another person wrote; `board/open`: does not bring a task that runs a program |
+| Two tasks at the same time | `board/run`: gives another number to the task that is shared later; `board/open`: the same in an open board |
+| Two decisions at the same time | `board/open`: gives another number to a new decision |
+| Two decisions with the same title | `board/open`: keeps two decisions when another person had just used the title |
+| Same task at the same time | `board/run`: does not overwrite a task that changed in the meantime |
+| Change of another person | `board/open`: shares while Backlog.md is open and brings what is new; section 3 |
+| Task edited in the board | Section 3 |
+| Edit that meets another one | `board/open`: keeps the version of the team |
+| Several repositories | `board/run`: says that a project with several repositories has no board yet; session |
+| Medium request, minor request, work for later | Session |
+| Prepared task | `board/state`: starts a prepared task; session; section 5 |
+| Open question, task of another person, clone without identity | `board/state`; session |
+| Task that waits for another one, nobody can answer now, reason, answer in the daily meeting | Session |
+| Merged by a person | `board/state`: brings the changes of the others and ends what was merged. On GitHub, the merge of section 5 was made by Claude |
+| Closed without a merge, started again | `board/state`: leaves a task whose pull request was closed, or was merged before the last start |
+| GitHub out of reach | `board/state`: changes nothing when GitHub cannot be read |
+| Every scenario of `task-preparation` | Session. The first answer of a meeting was in the main branch before the next message |
+| Task in progress, new board, remote that does not answer | `board/state`: the board at session start |
+| Existing board without a status, board that reads other branches, protected main branch, GitHub cannot be read | `check/board` |
+| Project without a board, project with a board | `install/init` |
+| Medium change, minor change, template of the project, project in Spanish | Session |
+| Task with a size, task without a size | Session |

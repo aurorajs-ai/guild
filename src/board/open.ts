@@ -5,7 +5,7 @@ import type { Output } from '../cli.js';
 import { programOf } from '../package.js';
 import { editedFiles, prepareOpenBoard, syncOpenBoard, type OpenBoard, type Report } from './open-folder.js';
 import { revisionOf } from './folder.js';
-import { withoutHooks } from './run.js';
+import { boardEnvironment } from './run.js';
 
 export interface OpenOptions {
   web: boolean;
@@ -54,7 +54,7 @@ export async function openBoard(
   if (problem) say(`The board can be old. ${problem}`);
 
   const [program, ...args] = command(web);
-  const child = spawn(program!, args, { cwd: board.path, stdio: 'inherit', env: withoutHooks() });
+  const child = spawn(program!, args, { cwd: board.path, stdio: 'inherit', env: boardEnvironment() });
   const closed = new Promise<number>((resolve, reject) => {
     child.on('error', reject);
     // A person who closes the web board with Ctrl+C has not found an error.
@@ -92,8 +92,10 @@ export async function openBoard(
   }
 }
 
-function backlogBoard(web: boolean): string[] {
-  return [process.execPath, programOf('backlog.md', 'backlog', 'Backlog.md'), web ? 'browser' : 'board'];
+export function backlogBoard(web: boolean): string[] {
+  // Who reaches the web board can read the files of the project, so the settings of the team do not say its address.
+  const args = web ? ['browser', '--host', '127.0.0.1'] : ['board'];
+  return [process.execPath, programOf('backlog.md', 'backlog', 'Backlog.md'), ...args];
 }
 
 /** Changes when a file of the board changes, without a question to Git. */

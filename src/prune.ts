@@ -106,7 +106,8 @@ function decide(
   );
   if (!last) return { keep: 'it has no pull request' };
   if (last.state !== 'MERGED') return { keep: `pull request ${last.number} was closed without a merge` };
-  if (own.filter(({ state }) => state === 'MERGED').length > 1) {
+  // A task that is started again uses the same name.
+  if (!name.startsWith('task/') && own.filter(({ state }) => state === 'MERGED').length > 1) {
     return { keep: 'it was merged more than once, so it can be a branch that continues' };
   }
   if (last.headRefOid !== head) {

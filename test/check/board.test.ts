@@ -56,6 +56,25 @@ describe('the board in guild check', () => {
     expect(boardState(shop, profile, open).problems[0]?.message).toContain('last');
   });
 
+  it.each([
+    ['', 'check_active_branches'],
+    ['check_active_branches: true\n', 'check_active_branches'],
+    ['checkActiveBranches: true\n', 'check_active_branches'],
+  ])('reports a board that also reads the copies of the tasks in other branches (%j)', (line, name) => {
+    settings((text) => text.replace(/check_active_branches:.*\n/, line));
+
+    const [problem] = boardState(shop, profile, open).problems;
+
+    expect(problem?.message).toContain(name);
+    expect(problem?.command).toBe('npx --no guild board run config set checkActiveBranches false');
+  });
+
+  it('reports a board that runs a program when a status changes', () => {
+    settings((text) => `${text}onStatusChange: "echo run"\n`);
+
+    expect(boardState(shop, profile, open).problems[0]?.message).toContain('onStatusChange');
+  });
+
   it('reads the settings that a project already has in .backlog', () => {
     rmSync(join(shop, 'backlog.config.yml'));
     write(join(shop, '.backlog/config.yml'), 'statuses: ["To Do", "Done"]\n');
