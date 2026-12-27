@@ -19,6 +19,7 @@ import { parseProfile } from './profile/parse.js';
 import { prune } from './prune.js';
 import { sessionContext } from './session-context.js';
 import { answer, next, postpone, skip, verify } from './setup/interview.js';
+import { addWorktree } from './worktree/add.js';
 
 const USAGE = `Usage: guild <command> [options]
 
@@ -41,6 +42,7 @@ Commands:
     run <arguments>           Run Backlog.md
     start <task> [--take]     Put a task in progress for you; --take, also if it is of another person
     sync                      Bring the changes and end the tasks whose pull request was merged
+  worktree add <branch>  Create the worktree of a branch, or prepare the one that it has, and print its folder
   prune      List the branches and worktrees of this repository whose pull request was merged
     --yes             Remove them, with their remote branches, and update the main branch
 
@@ -65,6 +67,7 @@ const COMMANDS: Record<string, Command> = {
   profile: runProfile,
   openspec: (args) => runOpenSpec(args, process.cwd()),
   board: runBoard,
+  worktree: runWorktree,
   prune: runPrune,
   // Used by `.guild/bootstrap.mjs`, so the help does not name it.
   'session-start': runSessionStart,
@@ -236,6 +239,15 @@ function runBoard([action, ...args]: string[], output: Output): number | void | 
 function developerIn(folder: string): Developer {
   const { team } = parseProfile(readFileSync(findProject(folder).profile, 'utf8'));
   return developerOf(folder, (team ?? []).map(({ id }) => id));
+}
+
+function runWorktree([action, ...args]: string[], output: Output): Promise<number> {
+  const { positionals } = parseArgs({ args, options: {}, allowPositionals: true });
+  const [branch] = positionals;
+  if (action !== 'add' || branch === undefined || positionals.length > 1) {
+    throw new Error('Usage: guild worktree add <branch>');
+  }
+  return addWorktree(process.cwd(), branch, output);
 }
 
 function runPrune(args: string[], output: Output): number {

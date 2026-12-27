@@ -68,13 +68,16 @@ paths, so Claude works like that and does not enter, as today.
 The list is `.worktreeinclude`, owned by the project. A list in the profile would leave out the worktrees that Claude Code
 creates. Catalyst links the files, so a change in one reaches every worktree; Guild creates no symbolic links, because
 Windows asks for a permission, so a later change does not arrive. Each run of `guild worktree add` copies what is missing
-and never replaces a file.
+and never replaces a file. The question whether Git ignores a file is for the worktree, because its branch can be older
+than the rule.
 
 ### 3. Preparation is one command of the project
 
 `worktree.prepare` is separate from `commands.install`. In some technologies the packages are in a folder of the machine
 and a worktree needs nothing; in others it also needs generated code. The setup proposes the install command when that is
-enough. The state of the preparation is kept in the folder that Git has for that worktree, so it disappears with it.
+enough. The state of the preparation is kept in the folder that Git has for that worktree, so it disappears with it. It
+is the command that ended well, so another command in the profile prepares the worktree again. Its output appears only
+when it fails.
 
 ### 4. Ports are assigned, not calculated
 
@@ -88,11 +91,12 @@ another program uses the port: the error of the application is visible.
 ### 5. The start command says where the ports go
 
 `commands.start` is a text such as `ng serve --port {WEB_PORT}`. Guild replaces each `{NAME}` and also gives it as an
-environment variable, because `$NAME` and `%NAME%` are different in each system. `${NAME}` belongs to the shell and Guild leaves it. A name that is not in `ports` is an error of the
-profile, but only when the list has an answer, so the interview asks for the ports first. `guild profile verify` refuses
-this command, which does not end by itself. Guild adds `GUILD_WORKTREE`, 0 in the main
-checkout and the number of decision 4 in a worktree. Catalyst needed it: cookies ignore the port, so a sign-in in one
-copy closed the session of the other.
+environment variable, because `$NAME` and `%NAME%` are different in each system. `${NAME}` belongs to the shell and Guild
+leaves it. A name that is not in `ports` is an error of the profile, but only when the list has an answer, so the
+interview asks for the ports first. `guild profile verify` refuses this command, which does not end by itself.
+
+Guild adds `GUILD_WORKTREE`, 0 in the main checkout and the number of decision 4 in a worktree. Catalyst needed it:
+cookies ignore the port, so a sign-in in one copy closed the session of the other.
 
 The person can keep starting the application as always in the main checkout, because its ports are the usual ones.
 
@@ -143,6 +147,8 @@ continues there.
   `core.longpaths`. A tool of the project that does not accept them fails in the trial.
 - [A tool of the project that reads every folder finds the code of the worktrees] → The trial runs in a worktree, which
   contains no others. The setup looks for it in the main checkout and offers a task.
+- [Two repositories of one project with near ports can share one, because each clone assigns its own] → The usual ports
+  of a worktree are only free in its clone. A project with several repositories and this problem needs another decision.
 - [Two copies share a database, and a migration of one breaks the other] → The setup tells the person. The variable
   `GUILD_WORKTREE` lets a project separate them.
 - [Claude forgets the worktree in a minor change] → Real sessions with and without the text of the skills, three runs in a

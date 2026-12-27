@@ -1,7 +1,8 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { changedFiles, combine, idOf, type Entry, type Version } from './combine.js';
-import { boardFiles, boardFolder, git, hide, repair, revisionOf, RULES, runGit, scopeOf, withLock } from './folder.js';
+import { withLock } from '../lock.js';
+import { boardFiles, boardFolder, git, hide, repair, revisionOf, RULES, runGit, scopeOf } from './folder.js';
 import { refusePrograms } from './programs.js';
 import { messageOf } from './run.js';
 import { CONFIG } from './settings.js';

@@ -41,7 +41,7 @@ export function applyChanges(root: string, changes: readonly FileChange[]): void
 }
 
 /** Follows the links of the part of the path that exists. */
-function staysInside(realRoot: string, path: string): boolean {
+export function staysInside(realRoot: string, path: string): boolean {
   if (lstatSync(path, { throwIfNoEntry: false }) === undefined) {
     return staysInside(realRoot, dirname(path));
   }

@@ -1,10 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { isAbsolute, join, relative } from 'node:path';
 import type { Output } from './cli.js';
 import { reason, runGitHub, runProgram, type GitHub } from './github.js';
 import { pathInside } from './install/installation.js';
 import { findProject, repositoryOf } from './profile/find.js';
 import { parseProfile } from './profile/parse.js';
+import { worktreesOf, type Worktree } from './worktree/list.js';
 
 export interface PruneOptions {
   /** Removes what the list says; without it nothing changes. */
@@ -21,12 +22,6 @@ interface PullRequest {
   baseRefName: string;
   /** Its branch is in a fork, although the name can be the same as here. */
   isCrossRepository: boolean;
-}
-
-interface Worktree {
-  path: string;
-  branch?: string;
-  locked: boolean;
 }
 
 interface Branch {
@@ -212,23 +207,6 @@ function branchesOf(main: string): Branch[] {
   });
 }
 
-function worktreesOf(main: string): Worktree[] {
-  return git(main, 'worktree', 'list', '--porcelain')
-    .split(/\r?\n\r?\n/)
-    .map((block) => {
-      const value = (key: string): string | undefined =>
-        lines(block)
-          .find((line) => line === key || line.startsWith(`${key} `))
-          ?.slice(key.length + 1);
-      const branch = value('branch')?.slice('refs/heads/'.length);
-      return {
-        path: resolve(value('worktree') ?? ''),
-        locked: value('locked') !== undefined,
-        ...(branch && { branch }),
-      };
-    });
-}
-
 function isInside(folder: string, path: string): boolean {
   const way = relative(folder, path);
   return way !== '' && !way.startsWith('..') && !isAbsolute(way);
@@ -237,5 +215,6 @@ function isInside(folder: string, path: string): boolean {
 const lines = (text: string): string[] => text.split(/\r?\n/).filter((line) => line !== '');
 
 function git(folder: string, ...args: string[]): string {
-  return runProgram('git', args, folder).trim();
+  // Without it, Git for Windows leaves the folder of a worktree with long paths and forgets the worktree.
+  return runProgram('git', ['-c', 'core.longpaths=true', ...args], folder).trim();
 }
