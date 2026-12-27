@@ -63,3 +63,46 @@ opened `guild board` with its three tasks, and in a project without Guild it ope
 
 2026-12-27, macOS, Backlog.md 2.1.0, the same private repository: `guild board` opened in a terminal in 2.6 seconds with
 the tasks of `main` and closed with `q`. A question and its answer, written with `guild board run`, reached `main`.
+
+## 4. Method
+
+2026-12-27, macOS, Claude Code 2.1.358 with `claude-opus-5-6`, Superpowers 7.0.2, Backlog.md 2.1.0. Real sessions in a
+small shop with a local remote and a simulated GitHub. A program gave the answers of the person and read the board of
+the main branch after each message.
+
+Without the skills, one run of each case:
+
+| Case | Result |
+|---|---|
+| Task that depends on another one, minor request, start with an open question, start of the task of another person, start of a task that waits, new decision that replaces another one, doubts of one person | As specified |
+| Request for later | The question was in the description, and there was no size |
+| Technical request for later | In the private memory of Claude, with no task |
+| Request that a decision already answers | No task |
+| Medium request to do now | No task |
+| Start of a prepared task | Another branch, and the task stayed in To Do after the merge |
+| Clone without identity | The command was not shown |
+| Question that only Marta can answer | The task was not blocked |
+| Task without a size | The size was not written |
+| Answer that is a rule | Written in the profile, and the question stayed open |
+| Daily meeting | It left the meeting to build a task, and the rule stayed as a proposal |
+| Daily meeting with nothing to decide | It did not say so, and offered to start work |
+
+With the skills, each case passed three times in a row:
+
+| Case | Text of the skills |
+|---|---|
+| Later, technical, already decided, dependency, start with an open question, task of another person, no identity, task that waits, no size, decision that replaces another one | Before the corrections of the review, which did not change the parts that these cases use, except the command that changes a size |
+| Answer that is a rule | The same, with the correction about the question of another person |
+| Medium request, minor request, start until the merge, question that only Marta can answer, answer that opens another question, doubts of one person, daily meeting, proposed decision, answer that a blocked task needed, nothing to decide | Final |
+| Task of another person and task that waits, when the person confirms | Final |
+
+What the rounds corrected:
+
+- In a project without tasks, the session did not know that there was a board. It was an error of the code.
+- "Do what you recommend" closed a question that Marta had to answer, in two of three sessions.
+- Two sessions used the same temporary file for the text of a pull request, and one published the text of the other.
+
+In the daily meeting, the first answer was in the main branch before the next message, so a meeting that stops loses
+nothing. An answer for one filter did not become a decision.
+
+Not checked: these sessions on Linux and Windows, with other models, and with a team that speaks at the same time.
