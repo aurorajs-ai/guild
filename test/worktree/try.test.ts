@@ -32,6 +32,9 @@ const collect = (part: string): void => {
 const attempt = (limit = 15_000): Promise<number> =>
   tryWorktree(shop, { out: collect, err: collect }, { limit, grace: 300 });
 
+/** The API never answers in its port, so the trial still waits when something interrupts it. */
+const waiting = (): Values => ({ start: `{ run: 'node parent.cjs {WEB_PORT}' }` });
+
 /** Nothing of the trial is left: folder, record of Git, branch and server. */
 async function expectNothingLeft(): Promise<void> {
   const place = join(shop, '.claude/worktrees');
@@ -142,7 +145,7 @@ describe('guild worktree try', { timeout: 60_000 }, () => {
   });
 
   it.each(['preparation', 'start'])('leaves nothing when the person interrupts the %s', async (step) => {
-    start(step === 'start' ? {} : { prepare: '{ run: node slow.cjs }' });
+    start(step === 'start' ? waiting() : { prepare: '{ run: node slow.cjs }' });
     write(join(shop, 'slow.cjs'), "require('node:fs').writeFileSync('started.local', '');setInterval(() => {}, 1000)");
     share(shop);
     const listeners = process.listenerCount('SIGINT');
@@ -162,7 +165,7 @@ describe('guild worktree try', { timeout: 60_000 }, () => {
   });
 
   it.runIf(process.platform !== 'win32')('leaves nothing when another program ends the command', async () => {
-    start();
+    start(waiting());
     const child = spawn(process.execPath, [bin, 'worktree', 'try'], { cwd: shop, stdio: 'ignore' });
     const code = new Promise((resolve) => child.on('exit', resolve));
     await until(() => ask(ports.web + 2), 'start');
