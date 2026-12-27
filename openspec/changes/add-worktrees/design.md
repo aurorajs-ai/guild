@@ -9,12 +9,17 @@ In Catalyst a session runs `git worktree add` from `origin/main`, enters the fol
 script that links the local files, and installs the dependencies. `pnpm dev` gives the application the ports of the main
 checkout plus a number that comes from a hash of the folder.
 
-Measured on macOS, with Git, npm 11.20 and Claude Code 2.1.358:
+Measured, with the complete results in `manual-checks.md`:
 
 - A real session created a worktree with `git worktree add`, entered it with `EnterWorktree` and its `path`, wrote a file
   there, and went back with `ExitWorktree` and `keep`. The commands of both moments ran in the right folder.
-- `npx --no guild` works in a worktree under `.claude/worktrees/` that has no packages: npx looks for the program in the
-  folders above. In a worktree outside of the main checkout it fails. The comment of `bootstrap.mjs` says the opposite.
+- `npx --no guild` works on the three systems in a worktree under `.claude/worktrees/` that has no packages: npx looks for
+  the program in the folders above. In a worktree outside of the main checkout it fails. The comment of `bootstrap.mjs`
+  says the opposite.
+- On Windows, Git does not remove a worktree with a path of more than 260 characters. It leaves the folder and forgets the
+  worktree, so a second attempt fails too. With `core.longpaths` from the first time it removes it.
+- On the three systems, stopping only the process that Guild starts leaves the server of the application working.
+- Two real sessions at the same time in one clone mixed their changes, because one changed the branch of the other.
 - `git worktree add -b` from `origin/main` leaves the new branch following `origin/main`.
 - `git ls-files --others --ignored --exclude-from=.worktreeinclude`, filtered with `git check-ignore`, gives the files to
   copy, also with `ñ` and spaces in the path.
@@ -23,9 +28,9 @@ Measured on macOS, with Git, npm 11.20 and Claude Code 2.1.358:
 
 From the documentation of Claude Code: `.worktreeinclude` has the syntax of `.gitignore`, and Claude Code copies the files
 that match it and that Git ignores to each worktree that it creates itself. `CLAUDE_PROJECT_DIR` keeps the folder where
-the session started. `EnterWorktree` only accepts worktrees of the repository of the session.
+the session started.
 
-Not measured: Linux and Windows, the npm of Node 22.20, and a project with several repositories.
+Not measured: `EnterWorktree` on Linux and Windows.
 
 ## Goals / Non-Goals
 
@@ -54,8 +59,9 @@ The folder is the branch without `task/`, with `-` in place of each `/`: `.claud
 follow `origin/main`, so that a push without a destination cannot reach it. The values come from the checkout where the
 command runs, because during the setup nobody has committed them yet.
 
-In a project with several repositories the command runs once in each one. The session cannot enter them, so Claude works
-there with complete paths, as today.
+In a project with several repositories the command runs once in each one. To enter a worktree of another repository, Claude
+Code asks the person to trust it, and a session without a person gets a refusal. Its tools write there with complete
+paths, so Claude works like that and does not enter, as today.
 
 ### 2. Files are copied, from the list that Claude Code already uses
 
@@ -91,8 +97,9 @@ The person can keep starting the application as always in the main checkout, bec
 
 `guild worktree try` follows the same code as `add`, then runs `commands.test` and `commands.start`, and waits until each
 port accepts a connection, with a time limit. So Guild does not need to know what a framework requires: a file that is
-missing or a port that is fixed appears as a step that fails. It stops the whole tree of processes, as the dispatcher of
-Catalyst does, with `taskkill` on Windows.
+missing or a port that is fixed appears as a step that fails. It stops the whole tree of processes. On macOS and Linux
+that is the group of processes, first with `SIGTERM` and then with `SIGKILL`. On Windows it is `taskkill /T /F`, before the
+first process ends, because afterwards Windows does not find the others.
 
 ### 7. The study is part of `/guild-setup`
 
@@ -121,14 +128,16 @@ In a project that is not of JavaScript, `worktree.prepare` does not install Guil
 ### 10. End of the work
 
 After a merge, Claude uses `ExitWorktree` with `keep` and runs `guild prune --yes` in the main checkout, which already
-removes worktrees with their checks. `ExitWorktree` with `remove` would skip those checks. While a pull request is open,
-its worktree stays, and a correction continues there.
+removes worktrees with their checks. Guild will give `core.longpaths` to Git each time that it removes one.
+`ExitWorktree` with `remove` would skip those checks. While a pull request is open, its worktree stays, and a correction
+continues there.
 
 ## Risks / Trade-offs
 
 - [Each worktree needs time and disk to install its packages] → It is the cost of Catalyst too. The trial says how long the
   preparation takes, so that the team knows it.
-- [Long paths on Windows, with packages below `.claude/worktrees/`] → Measured in the first group, before the rest.
+- [Long paths on Windows, with packages below `.claude/worktrees/`] → Node reads them, and Git removes them with
+  `core.longpaths`. A tool of the project that does not accept them fails in the trial.
 - [A tool of the project that reads every folder finds the code of the worktrees] → The trial runs in a worktree, which
   contains no others. The setup looks for it in the main checkout and offers a task.
 - [Two copies share a database, and a migration of one breaks the other] → The setup tells the person. The variable
