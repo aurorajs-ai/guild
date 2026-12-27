@@ -89,6 +89,9 @@ export async function verify(
 ): Promise<number> {
   const { root, profile } = open(folder);
   const { repo, recorded } = commandOf(profile, key);
+  if (definitionOf(profile, key).type === 'server') {
+    throw new Error(`${key} does not end by itself, so it is recorded without running it: ${answerTo(key)}`);
+  }
   const run = proposed ?? (recorded && 'run' in recorded ? recorded.run : undefined);
   if (run === undefined) throw new Error(`${key} has no command. Usage: ${answerTo(key)}`);
   const place = folderOf(root, profile, repo);
@@ -130,7 +133,7 @@ function definitionOf(profile: Profile, key: string): ValueDefinition {
 function commandOf(profile: Profile, key: string): { repo: string; recorded: Command | undefined } {
   const { type, key: name } = definitionOf(profile, key);
   const repository = profile.repos?.find(({ id }) => key.startsWith(`repos.${id}.`));
-  if (type !== 'command' || !repository) throw new Error(`${key} is not a command`);
+  if ((type !== 'command' && type !== 'server') || !repository) throw new Error(`${key} is not a command`);
   return { repo: repository.id, recorded: (valueAt(repository, name) ?? undefined) as Command | undefined };
 }
 
@@ -151,6 +154,8 @@ const WORDS: Record<ValueType, string> = {
   person: '<id>',
   host: 'github',
   command: '"<command>"',
+  ports: '"<NAME=number>" "<NAME=number>", or --none',
+  server: '"<command>"',
   people: '',
   repositories: '',
 };
@@ -171,6 +176,7 @@ function valueFrom(key: string, type: ValueType, words: readonly string[], none:
     case 'texts':
     case 'terms':
     case 'dates':
+    case 'ports':
       if (none === words.length > 0) {
         throw new Error(`Usage: guild profile set ${key} ${WORDS[type]}`);
       }
@@ -178,14 +184,16 @@ function valueFrom(key: string, type: ValueType, words: readonly string[], none:
       return words.map((word) => {
         const at = word.indexOf('=');
         if (at < 1) throw new Error(`"${word}" must have the form ${WORDS[type].split(' ')[0]}`);
+        const name = word.slice(0, at).trim();
         const meaning = word.slice(at + 1).trim();
-        return { [type === 'terms' ? 'term' : 'date']: word.slice(0, at).trim(), meaning };
+        if (type === 'ports') return { name, port: Number(meaning) };
+        return { [type === 'terms' ? 'term' : 'date']: name, meaning };
       });
     default:
       if (none || words.length !== 1) {
         throw new Error(`${key} needs one answer: guild profile set ${key} ${WORDS[type]}`);
       }
-      return type === 'command' ? { run: words[0] } : words[0];
+      return type === 'command' || type === 'server' ? { run: words[0] } : words[0];
   }
 }
 

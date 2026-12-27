@@ -48,7 +48,7 @@ businessRules: [ An order has at least one line ]
 
   it('refuses a duplicated repository identifier', () => {
     expect(issues(edited('id: front', 'id: back'))).toEqual([
-      { key: 'repos[1].id', line: 25, column: 9, message: 'duplicated identifier "back"' },
+      { key: 'repos[1].id', line: 29, column: 9, message: 'duplicated identifier "back"' },
     ]);
   });
 
@@ -62,7 +62,7 @@ businessRules: [ An order has at least one line ]
     expect(issues(text)).toEqual([
       {
         key: 'repos.back.commands.test',
-        line: 44,
+        line: 54,
         column: 45,
         message: '"eva" is not in the team',
       },
@@ -81,7 +81,7 @@ businessRules: [ An order has at least one line ]
     (key) => {
       const text = `${COMPLETE_PROFILE}pending:\n  - { key: ${key}, owner: ana }\n`;
       expect(issues(text)).toMatchObject([
-        { key: 'pending[0].key', line: 44, message: `"${key}" is not a value of the profile` },
+        { key: 'pending[0].key', line: 54, message: `"${key}" is not a value of the profile` },
       ]);
     },
   );
@@ -105,6 +105,53 @@ businessRules: [ An order has at least one line ]
     ],
   ])('refuses %s', (_, from, to, key) => {
     expect(issues(edited(from, to))).toMatchObject([{ key }]);
+  });
+
+  it.each([
+    ['name', 'name: API_PORT', 'name: WEB_PORT', 'WEB_PORT'],
+    ['port', 'port: 4300', 'port: 4200', '4200'],
+  ])('refuses two ports with the same %s', (field, from, to, value) => {
+    expect(issues(edited(from, to))).toMatchObject([
+      { key: `repos[1].ports[1].${field}`, line: 43, message: `"${value}" is repeated` },
+    ]);
+  });
+
+  it.each([
+    ['API_PORT', 'api port', 'name'],
+    ['API_PORT', 'api_port', 'name'],
+    ['4300', '0', 'port'],
+    ['4300', '65536', 'port'],
+    ['4300', '43.5', 'port'],
+    ['4300', '"4300"', 'port'],
+    [', port: 4300', '', 'port'],
+  ])('refuses the port with %s changed to %s', (from, to, field) => {
+    expect(issues(edited(from, to))).toMatchObject([
+      { key: `repos[1].ports[1].${field}`, line: 43 },
+    ]);
+  });
+
+  it('refuses a start command with a port that nobody declared', () => {
+    expect(issues(edited('--port {WEB_PORT}', '--port {WEB_PORT} --api {OLD_PORT}'))).toEqual([
+      {
+        key: 'repos[1].commands.start.run',
+        line: 38,
+        column: 21,
+        message: '"OLD_PORT" is not in the list of ports',
+      },
+    ]);
+    expect(issues(edited('--port {WEB_PORT}', '--port {port}'))).toMatchObject([
+      { message: '"port" is not in the list of ports' },
+    ]);
+  });
+
+  it('leaves to the shell what is not a place for a port', () => {
+    expect(issues(edited('--port {WEB_PORT}', '--port ${OTHER} --only {a,b} {{.Name}}'))).toEqual([]);
+  });
+
+  it('accepts the start command while nobody has answered the ports', () => {
+    const text = COMPLETE_PROFILE.replace(/ {4}ports:\n( {6}- .*\n)+/, '');
+    expect(text).not.toContain('WEB_PORT,');
+    expect(issues(text)).toEqual([]);
   });
 
   it('refuses a profile without a schema version', () => {

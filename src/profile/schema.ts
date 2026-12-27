@@ -8,7 +8,10 @@ export type ValueType =
   | 'people'
   | 'host'
   | 'repositories'
-  | 'command';
+  | 'command'
+  | 'ports'
+  /** A command that works until somebody stops it, and that can name ports such as `{WEB_PORT}`. */
+  | 'server';
 
 export interface ValueDefinition {
   /** Place in the profile; for the scope `repository`, place inside the entry of the repository. */
@@ -77,6 +80,19 @@ export const PROFILE_VALUES: readonly ValueDefinition[] = [
   { ...repository, key: 'commands.build', type: 'command', meaning: 'Command that builds the code' },
   { ...repository, key: 'commands.test', type: 'command', meaning: 'Command that runs the tests' },
   { ...repository, key: 'commands.format', type: 'command', meaning: 'Command that formats the code' },
+  {
+    ...repository,
+    key: 'worktree.prepare',
+    type: 'command',
+    meaning: 'Command that prepares a new worktree, such as the installation of the dependencies',
+  },
+  {
+    ...repository,
+    key: 'ports',
+    type: 'ports',
+    meaning: 'Ports that the application uses, each one with its variable; an empty list when there are none',
+  },
+  { ...repository, key: 'commands.start', type: 'server', meaning: 'Command that starts the application' },
 
   { ...optional, key: 'environments', type: 'texts', meaning: 'Environments where the product runs' },
   {

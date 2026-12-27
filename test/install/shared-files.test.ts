@@ -58,6 +58,7 @@ describe('.gitignore', () => {
 /.guild/local.yaml
 /.guild/board/
 /.guild/open-board/
+/.claude/worktrees/
 node_modules/
 /back/
 # guild:end

@@ -4,7 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { init } from '../../src/install/init.js';
 import { repository, write } from '../install/project.js';
 
-const COMMANDS = '{ install: { run: a }, build: { run: b }, test: { run: c }, format: { run: d } }';
+const NONE = '{ notApplicable: none }';
+const COMMANDS =
+  `{ install: { run: a }, build: { run: b }, test: { run: c }, format: { run: d }, start: ${NONE} }, ` +
+  `worktree: { prepare: ${NONE} }, ports: []`;
 
 /** A profile of two repositories with every mandatory value. */
 export const COMPLETE = `schema: 1

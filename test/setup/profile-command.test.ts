@@ -61,6 +61,9 @@ describe('guild profile', () => {
       'repos.back.commands.build': ['skip', 'Interpreted service'],
       'repos.back.commands.test': ['set', 'npm test'],
       'repos.back.commands.format': ['pending', 'ana'],
+      'repos.back.worktree.prepare': ['set', 'npm ci'],
+      'repos.back.ports': ['set', 'WEB_PORT=4200', 'API_PORT=3000'],
+      'repos.back.commands.start': ['set', 'npm start -- --port {WEB_PORT}'],
     };
     const asked: string[] = [];
 
@@ -87,7 +90,13 @@ describe('guild profile', () => {
             install: { run: 'npm ci' },
             build: { notApplicable: 'Interpreted service' },
             test: { run: 'npm test' },
+            start: { run: 'npm start -- --port {WEB_PORT}' },
           },
+          worktree: { prepare: { run: 'npm ci' } },
+          ports: [
+            { name: 'WEB_PORT', port: 4200 },
+            { name: 'API_PORT', port: 3000 },
+          ],
         },
       ],
       pending: [
@@ -110,7 +119,7 @@ describe('guild profile', () => {
         owner: 'ana',
         answer: 'npx --no guild profile set project.language "<text>"',
       },
-      remaining: 13,
+      remaining: 16,
       pending: [
         {
           key: 'project.users',
@@ -134,6 +143,39 @@ describe('guild profile', () => {
     expect(guild(shop, 'next', '--repo', 'other').stderr).toContain('"other" is not a repository');
   });
 
+  it('records a library, which has no preparation, no ports and no application', async () => {
+    const shop = await project(folder, STRUCTURE);
+
+    done(shop, 'skip', 'repos.back.worktree.prepare', 'Nothing to install');
+    done(shop, 'set', 'repos.back.ports', '--none');
+    done(shop, 'skip', 'repos.back.commands.start', 'Library');
+
+    expect(profile(shop).repos?.[0]).toMatchObject({
+      worktree: { prepare: { notApplicable: 'Nothing to install' } },
+      ports: [],
+      commands: { start: { notApplicable: 'Library' } },
+    });
+    expect(JSON.stringify(next(shop, '--repo', 'back'))).not.toMatch(/worktree|ports|start/);
+  });
+
+  it('says how to answer the ports and an application, which does not end by itself', async () => {
+    const unanswered = COMPLETE.replaceAll('ports: []', 'ports: null').replaceAll(/start: \{[^}]*\}/g, 'start: null');
+    const shop = await project(folder, unanswered);
+
+    const { value } = next(shop, '--repo', 'back');
+    expect(value).toMatchObject({
+      key: 'repos.back.ports',
+      answer: 'npx --no guild profile set repos.back.ports "<NAME=number>" "<NAME=number>", or --none',
+    });
+
+    done(shop, 'set', 'repos.back.ports', '--none');
+
+    expect(next(shop, '--repo', 'back').value).toMatchObject({
+      key: 'repos.back.commands.start',
+      answer: 'npx --no guild profile set repos.back.commands.start "<command>"',
+    });
+  });
+
   it('replaces an answer', async () => {
     const shop = await project(folder, COMPLETE);
 
@@ -152,6 +194,9 @@ describe('guild profile', () => {
     [['set', 'project.purpose', '--none'], 'needs one answer'],
     [['set', 'security.surface'], '--none'],
     [['set', 'team', 'eva'], 'guild init --answers'],
+    [['set', 'repos.back.ports', 'WEB_PORT'], 'NAME=number'],
+    [['set', 'repos.back.ports', 'WEB_PORT=http'], 'must be a port number'],
+    [['verify', 'repos.back.commands.start', 'npm start'], 'does not end by itself'],
     [['skip', 'project.purpose', 'no'], 'is not a command'],
     [['skip', 'repos.back.commands.build'], 'Usage: guild profile skip'],
     [['pending', 'triage.minor', 'eva'], '"eva" is not in the team'],

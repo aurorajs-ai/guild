@@ -171,12 +171,14 @@ describe('profile values at session start', () => {
       build: { notApplicable: 'Interpreted service' },
       test: { run: 'npm test' },
       format: { run: 'npm run format' },
+      start: { notApplicable: 'Library' },
     },
     front: {
       install: { run: 'npm ci' },
       build: { run: 'npm run build' },
       test: { run: 'npm test' },
       format: { run: 'npm run format' },
+      start: { run: 'npm start -- --port {WEB_PORT}' },
     },
   };
 
