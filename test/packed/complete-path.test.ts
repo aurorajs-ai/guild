@@ -200,6 +200,12 @@ repos:
     done(ana, 'npx --no guild identity ana');
     done(luis, 'npx --no guild identity luis');
 
+    // Guild makes the commits of the board with the name of the developer.
+    for (const clone of [ana, luis]) {
+      git(clone, 'config', 'user.name', 'Guild');
+      git(clone, 'config', 'user.email', 'guild@example.com');
+    }
+
     done(ana, 'npx --no guild board run task create "Filter orders"');
     done(ana, 'npx --no guild board run task ask 1 "Does a partly paid order count?"');
     const refused = run(luis, 'npx --no guild board start T-1');
@@ -217,5 +223,18 @@ repos:
     expect(skills).toEqual(expect.arrayContaining(['guild-task', 'guild-daily']));
     expect(context).toContain('id: T-1');
     expect(context).toContain('title: Filter orders');
+  });
+
+  it('keeps a text of several lines', () => {
+    const shop = join(folder, 'ana');
+    // Claude Code runs its commands with Bash, also on Windows.
+    const bash = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : 'bash';
+    const text = 'npx --no guild board run task create "Pay orders" -d "First line\nSecond line" --ac "Shows it"';
+    const { status, stderr } = spawnSync(bash, ['-c', text], { cwd: shop, encoding: 'utf8' });
+    expect(status, stderr).toBe(0);
+
+    const task = done(shop, 'npx --no guild board run task view 2 --plain');
+    expect(task).toMatch(/First line\r?\nSecond line/);
+    expect(task).toContain('Shows it');
   });
 });
