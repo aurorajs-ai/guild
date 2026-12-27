@@ -15,10 +15,10 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 3. Creation
 
-- [ ] 3.1 Add `guild worktree add` with the branch and the folder; verify with tests on the three systems a new branch, one that exists here or only in the remote, work that continues and a remote out of reach
+- [x] 3.1 Add `guild worktree add` with the branch and the folder; verify with tests on the three systems a new branch, one that exists here or only in the remote, work that continues and a remote out of reach
 - [x] 3.2 Copy the files of `.worktreeinclude`; verify with tests paths with spaces and accents, a file that Git does not ignore, one that already exists, and that no content is printed
 - [x] 3.3 Run the preparation and assign the ports; verify with tests a preparation that fails and is repeated, consecutive ports, two creations at the same time and the ports of a worktree that was removed
-- [ ] 3.4 Remove worktrees with long paths in `guild prune`; verify with a test on Windows that the folder and the branch disappear
+- [x] 3.4 Remove worktrees with long paths in `guild prune`; verify with a test on Windows that the folder and the branch disappear
 
 ## 4. Start and proof
 
