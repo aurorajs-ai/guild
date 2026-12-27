@@ -4,7 +4,9 @@ import type { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import type { Output } from '../cli.js';
 import { withLock } from '../lock.js';
+import { followRemote } from '../main-checkout.js';
 import { programOf } from '../package.js';
+import { repositoryOf } from '../profile/find.js';
 import {
   boardFiles,
   boardFolder,
@@ -93,15 +95,22 @@ export interface ChangeOptions {
   rereads?: boolean;
   /** Moment when it stops waiting for the remote and for another session, in milliseconds. */
   deadline?: number;
+  /** Receives why the main checkout is not current, or nothing when it is. */
+  onMain?: (problem: string | undefined) => void;
 }
 
 /** Runs an action on the last version of the board and shares what it changed. Returns its exit code. */
 export function changeBoard(
   folder: string,
   action: (place: string) => Result,
-  { output, rereads = false, deadline }: ChangeOptions,
+  { output, rereads = false, deadline, onMain }: ChangeOptions,
 ): number {
   const board: BoardFolder = { ...boardFolder(folder), ...(deadline !== undefined && { deadline }) };
+  const { main } = repositoryOf(folder);
+  const follow = (commit: string): void => {
+    const problem = followRemote(main, board.branch, commit);
+    onMain?.(problem);
+  };
   return withLock(board, () => {
     for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
       const base = refresh(board, output.err);
@@ -112,6 +121,7 @@ export function changeBoard(
           throw new Error('The main branch has no board. Run "guild init" and merge its files');
         }
         refusePrograms(board.path, base);
+        follow(base);
         result = action(board.path);
         shared = result.code !== 0 || share(board, base, rereads);
       } catch (error) {
@@ -129,6 +139,8 @@ export function changeBoard(
         output.err(`guild: ${board.path} could not be cleaned: ${(error as Error).message}\n`);
       }
       if (!shared) continue;
+      const now = git(main, 'rev-parse', `refs/remotes/origin/${board.branch}`).trim();
+      if (now !== base) follow(now);
       output.out(result.out);
       output.err(result.err);
       return result.code;

@@ -20,14 +20,18 @@ export function withLock<T>({ lock, use = 'using the board', deadline }: Lock, a
       const advice = deadline === undefined ? `. If there is none, delete ${lock}` : ' at this moment';
       throw new Error(`Another session is ${use}${advice}`);
     }
-    // The commands of Guild do one thing at a time, so the process has nothing else to do.
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    pause(100);
   }
   try {
     return action();
   } finally {
     if (ownerOf(lock) === process.pid) rmSync(lock, { force: true });
   }
+}
+
+/** Stops the process some milliseconds. The commands of Guild do one thing at a time, so it has nothing else to do. */
+export function pause(time: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, time);
 }
 
 function take(lock: string): boolean {

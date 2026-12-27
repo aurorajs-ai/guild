@@ -81,14 +81,23 @@ describe('session start without the packages', () => {
     expect(session(join(shop, 'back'))).toContain('Guild is not installed');
   });
 
-  it('says it in a new worktree although the main checkout has them', async () => {
+  it('says it in a worktree outside of the main checkout, where npx does not find them', async () => {
     const shop = await project(folder, COMPLETE);
     installGuild(shop);
+    commitAll(shop);
+    const task = join(folder, 'task');
+    git(shop, 'worktree', 'add', '--quiet', task);
+
+    // Claude Code can start the file of the main checkout for a session of the worktree.
+    expect(session(task, shop)).toContain('Guild is not installed');
+  });
+
+  it('says it in a worktree when the main checkout does not have them either', async () => {
+    const shop = await project(folder, COMPLETE);
     commitAll(shop);
     const task = join(shop, '.claude', 'worktrees', 'task');
     git(shop, 'worktree', 'add', '--quiet', task);
 
-    // Claude Code can start the file of the main checkout for a session of the worktree.
     expect(session(task, shop)).toContain('Guild is not installed');
   });
 });
@@ -182,6 +191,11 @@ describe('profile values at session start', () => {
     },
   };
 
+  const PORTS = [
+    { name: 'WEB_PORT', port: 4200 },
+    { name: 'API_PORT', port: 4300 },
+  ];
+
   async function installed(profile = COMPLETE_PROFILE): Promise<string> {
     const shop = await project(folder, profile);
     installGuild(shop);
@@ -208,8 +222,8 @@ describe('profile values at session start', () => {
       security: { surface: ['authentication'] },
       developer: 'ana',
       repos: [
-        { id: 'back', folder: join(shop, 'back'), branch: 'main', commands: COMMANDS.back },
-        { id: 'front', folder: join(shop, 'front'), branch: 'main', commands: COMMANDS.front },
+        { id: 'back', folder: join(shop, 'back'), branch: 'main', commands: COMMANDS.back, ports: [] },
+        { id: 'front', folder: join(shop, 'front'), branch: 'main', commands: COMMANDS.front, ports: PORTS },
       ],
       missing: [],
     });
@@ -222,7 +236,7 @@ describe('profile values at session start', () => {
     const { context } = start(back);
 
     expect(values(context).repos).toEqual([
-      { id: 'back', folder: back, branch: 'main', commands: COMMANDS.back },
+      { id: 'back', folder: back, branch: 'main', commands: COMMANDS.back, ports: [] },
     ]);
   });
 
@@ -239,6 +253,34 @@ describe('profile values at session start', () => {
     installGuild(task);
 
     expect(values(start(task, shop).context).repos).toMatchObject([{ id: 'back', folder: task }]);
+  });
+
+  it.each(['shop', 'back'])('gives the same in a worktree of %s without packages', async (name) => {
+    const shop = await installed();
+    const clone = name === 'shop' ? shop : join(shop, name);
+    commitAll(clone);
+    const task = join(clone, '.claude', 'worktrees', 'task');
+    git(clone, 'worktree', 'add', '--quiet', task);
+
+    const { message, context } = start(task, clone);
+
+    expect(message).toBeUndefined();
+    expect(values(context).triage).toEqual(values(start(clone).context).triage);
+  });
+
+  it('gives the ports of the checkout', async () => {
+    const shop = await installed();
+    const front = join(shop, 'front');
+    installGuild(front);
+    commitAll(front);
+    const task = join(front, '.claude', 'worktrees', 'task');
+    git(front, 'worktree', 'add', '--quiet', task);
+    const portsIn = (place: string): number[] =>
+      values(start(place).context).repos[0].ports.map(({ port }: { port: number }) => port);
+
+    expect(portsIn(front)).toEqual([4200, 4300]);
+    expect(portsIn(task)).toEqual([4201, 4301]);
+    expect(portsIn(task)).toEqual([4201, 4301]);
   });
 
   it('gives the folders of the clones in a worktree of the coordination repository', async () => {

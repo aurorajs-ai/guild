@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { findProject, repositoryOf } from '../profile/find.js';
 import { pathInside } from '../install/installation.js';
+import { pause } from '../lock.js';
 import { parseProfile } from '../profile/parse.js';
 import { CONFIG, settingsHere, supportsBoard } from './settings.js';
 
@@ -140,17 +141,33 @@ export function hide(exclude: string, rule: string): void {
   appendFileSync(exclude, `${current === '' || current.endsWith('\n') ? '' : '\n'}${rule}\n`);
 }
 
+const FETCHES = 10;
+
+/** Brings a branch of the remote and returns its commit. */
+export function bringBranch(folder: string, branch: string, deadline?: number): string {
+  const tracking = `refs/remotes/origin/${branch}`;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      runGit(folder, ['fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${branch}:${tracking}`], deadline);
+      return git(folder, 'rev-parse', tracking).trim();
+    } catch (error) {
+      // Git does not let two processes write it at the same time, and only then it names it.
+      const isBusy = (error as Error).message.includes(tracking);
+      if (!isBusy || attempt === FETCHES || (deadline !== undefined && Date.now() > deadline)) throw error;
+      pause(200);
+    }
+  }
+}
+
 /** Brings the main branch of the remote and returns its commit. */
 export function fetch(folder: string, branch: string, deadline?: number): string {
-  const tracking = `refs/remotes/origin/${branch}`;
   try {
-    runGit(folder, ['fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${branch}:${tracking}`], deadline);
+    return bringBranch(folder, branch, deadline);
   } catch (error) {
     throw new Error(`The board could not be read from origin. Git said:\n${(error as Error).message}`, {
       cause: error,
     });
   }
-  return git(folder, 'rev-parse', tracking).trim();
 }
 
 /** The folder of the tasks that the settings in the root name. */
