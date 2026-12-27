@@ -73,6 +73,10 @@ nobody gave.
 - **WHEN** the team cannot answer
 - **THEN** the question stays open, with the person who must find out if somebody was named
 
+#### Scenario: Question of another person
+- **WHEN** Marta must answer a question and the person says "do what you recommend"
+- **THEN** the question stays open and Claude says that it waits for Marta
+
 ### Requirement: Daily meeting
 When a person asks for the daily meeting, Claude SHALL give the state of the tasks in progress and blocked, and then
 go one by one through the open questions, grouped by assignee, the proposed decisions and the tasks without an assignee.

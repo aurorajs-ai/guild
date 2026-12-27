@@ -19,7 +19,8 @@ do not touch it: the record names it and you tell the person.
 
 ## 2. Write the description
 
-Write it in `project.language`, to a file in the temporary folder. Leave that file there and do not mention it.
+Write it in `project.language`, to a new file in the temporary folder, with the repository and the branch in its name,
+because another session can be writing its own. Leave that file there and do not mention it.
 
 1. If the repository has a template, fill it in and keep its headings. Look for `pull_request_template.md`, in any
    case, in the root, `.github` and `docs`, and for the folder `.github/PULL_REQUEST_TEMPLATE`.
