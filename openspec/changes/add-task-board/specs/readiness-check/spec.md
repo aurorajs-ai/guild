@@ -1,10 +1,10 @@
 ## ADDED Requirements
 
 ### Requirement: Board ready
-`guild check` SHALL report a board that is missing, one without the statuses that Guild uses, one whose last status is not
-Done, one that reads the tasks of other branches and one whose settings run a program. Each one SHALL have the way to resolve it, and the repository is not ready until then. It SHALL also say when
-GitHub reports the main branch as protected, which does not make the repository not ready, because GitHub does not say
-who can push to it.
+`guild check` SHALL report a board that is missing, one without the statuses that Guild uses, one whose last status is
+not Done, one that reads the tasks of other branches and one whose settings run a program. Each one SHALL have the way
+to resolve it, and the repository is not ready until then. It SHALL also say when GitHub reports the main branch as
+protected, which does not make the repository not ready, because GitHub does not say who can push to it.
 
 #### Scenario: Existing board without a status
 - **WHEN** the board of the project does not have Queued
