@@ -395,6 +395,21 @@ describe('guild prune', () => {
     expect(text).toMatch(/keep +done.*no pull request/);
   });
 
+  it('removes a worktree with a path that is too long for the old programs of Windows', () => {
+    write(join(shop, '.gitignore'), '.claude/worktrees/\nnode_modules/\n');
+    commitAll(shop);
+    git(shop, 'push', '--quiet');
+    branchWith('done');
+    const deep = join(worktree('done'), 'node_modules', ...Array(8).fill('package-with-a-long-name-xxxxxxxxxx'));
+    expect(deep.length).toBeGreaterThan(260);
+    write(join(deep, 'index.js'), 'deep');
+
+    expect(run(true)).toBe(0);
+
+    expect(existsSync(worktree('done'))).toBe(false);
+    expect(branches(shop)).toEqual(['main']);
+  });
+
   it('does not move another branch of the main checkout', () => {
     git(shop, 'switch', '--quiet', '--create', 'work');
     const before = head('work');

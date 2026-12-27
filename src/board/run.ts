@@ -3,6 +3,7 @@ import { basename } from 'node:path';
 import type { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import type { Output } from '../cli.js';
+import { withLock } from '../lock.js';
 import { programOf } from '../package.js';
 import {
   boardFiles,
@@ -12,7 +13,6 @@ import {
   git,
   runGit,
   refresh,
-  withLock,
   type BoardFolder,
 } from './folder.js';
 import { refusePrograms } from './programs.js';
