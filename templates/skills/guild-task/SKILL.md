@@ -76,7 +76,7 @@ When the team changes a decision, do not edit its text: create and accept the ne
    - **The clone does not say who works in it**: give the person the command that it shows, or run it if they tell you
      who they are.
    - **It is finished**: the new work needs another task.
-5. Continue with the method, in the branch `task/<id>`, in lower case.
+5. Continue with the method, in the worktree of the branch `task/<id>`, in lower case.
 
 If the work turns out to be larger, change the label: `--remove-label size:<old> --add-label size:<new>`.
 

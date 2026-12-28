@@ -31,7 +31,7 @@ Do it without asking and without a report for each round.
 1. Find the cause in the log of the check, with `gh run view <run> --log-failed`, or in the conflict.
 2. If the cause is outside of the change, such as a machine that was not available, start that check again with
    `gh run rerun <run> --failed`, and change no file.
-3. If not, correct it in the branch, with the same steps as any other change: a test that reproduces an error of the
+3. If not, correct it in its worktree, with the same steps as any other change: a test that reproduces an error of the
    behavior, the review that `guild-review` asks for, and the whole suite. For a conflict, merge the main branch into
    yours. Do not rewrite commits that are already pushed.
 4. Push, update the record, keep the new commit, and go back to step 1.
@@ -59,12 +59,12 @@ With several repositories, wait until all of them can be merged, and respect the
 
 ## 4. Clean up
 
-1. In the main checkout, change to the main branch if the merged branch is in use there. If other changes prevent it,
-   leave it and say so.
-2. Run `npx --no guild prune --yes` in each repository. The yes includes it, so do not ask again. It removes every
-   branch that was already merged, with its worktree.
-3. If this session works in a worktree of the repository, run it from there: the command keeps the worktree where it
-   runs. Tell the person that this one stays, and that the same command in the main checkout removes it later.
+1. Leave the worktree with `ExitWorktree` and `keep`: step 3 removes it, after its checks. If the session began in that
+   worktree, it cannot leave it: skip step 3, and tell the person to run its command later in the main checkout.
+2. If the merged branch is in use in the main checkout, because the work began there, change it to the main branch. If
+   other changes prevent it, leave it and say so.
+3. Run `npx --no guild prune --yes` in the main checkout of each repository. The yes includes it, so do not ask again.
+   It removes every branch that was already merged, with its worktree.
 4. If the change has a task, run `npx --no guild board sync` once. It moves to Done the tasks whose pull request was
    merged.
 5. If a part fails, say which one and its error. Do not repeat the merge.

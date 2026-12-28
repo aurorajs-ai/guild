@@ -39,7 +39,7 @@ Read <absolute path of reviewer.md, beside this file> and follow it.
 Request: <the words of the person, complete, with their later answers and decisions; with a task of the board, also its
 description and its criteria, each one with its number>
 Specification: <absolute path of the folder of the change, or "none">
-Repositories: <for each one: absolute folder, first commit, last commit, and its test command>
+Repositories: <for each one: absolute folder of its worktree, first commit, last commit, and its test command>
 Rules of the project: <architecture.needsApproval and security.surface, with their values>
 Language of the report: <the language of the person>
 ```

@@ -177,6 +177,7 @@ function updateMain(main: string, branch: string, { out }: Output): void {
     return;
   }
   git(main, 'pull', '--quiet', '--ff-only', 'origin', branch);
+  out(`${branch} has the last version of the remote in the main checkout\n`);
 }
 
 /** The main branch that the profile gives to this repository. */

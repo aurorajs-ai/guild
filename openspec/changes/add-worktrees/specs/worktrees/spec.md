@@ -66,7 +66,7 @@ SHALL show its output, keep the worktree and end with an error code, and the nex
 
 #### Scenario: Preparation that fails
 - **WHEN** the preparation command ends with an error
-- **THEN** Claude sees the output and starts no change of code
+- **THEN** Claude sees the output and starts no change of code, except the correction that a person asks for
 
 ### Requirement: Own ports
 Each worktree SHALL have its own number for each port of the profile. Two checkouts of one clone MUST NOT share a port,

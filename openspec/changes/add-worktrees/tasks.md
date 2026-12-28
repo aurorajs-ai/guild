@@ -27,8 +27,8 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 5. Main checkout and session
 
-- [ ] 5.1 Move the main checkout after each fetch; verify with tests an assigned task, a changed file, another branch and two processes at the same time
-- [ ] 5.2 Use the packages of the main checkout in `bootstrap.mjs`, and give the ports and the state of the main checkout to the session; verify with tests on the three systems
+- [x] 5.1 Move the main checkout after each fetch; verify with tests an assigned task, a changed file, another branch and two processes at the same time
+- [x] 5.2 Use the packages of the main checkout in `bootstrap.mjs`, and give the ports and the state of the main checkout to the session; verify with tests on the three systems
 
 ## 6. Method
 

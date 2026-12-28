@@ -452,6 +452,8 @@ console.log(process.argv[2] === 'repo' ? '{"defaultBranchRef":{"name":"main"}}' 
     expect(run(true)).toBe(0);
 
     expect(head('main')).toBe(head('main', clone));
+    // A session that does not read it tells the person to do it.
+    expect(text).toContain('main has the last version of the remote in the main checkout\n');
   });
 
   it('does not merge a main branch that has its own commits', () => {

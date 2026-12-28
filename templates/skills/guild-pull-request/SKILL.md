@@ -1,7 +1,7 @@
 ---
 name: guild-pull-request
 description: Verify a finished change for the last time, write its description with the record of Guild, open its pull request, and merge it if the person says yes. Use at the end of every change of any size, to update an open pull request after a correction, and when the person asks to merge it.
-allowed-tools: Bash(npx --no guild prune:*), Bash(npx --no guild board sync)
+allowed-tools: Bash(npx --no guild prune:*), Bash(npx --no guild board sync), Bash(npx --no guild worktree add:*)
 ---
 
 # Pull request
@@ -90,9 +90,10 @@ With a yes, read `merge.md`, beside this file, and follow it.
 
 If the person asks for a correction of the same request, look first at the state of the pull request.
 
-- **Open**: continue in its branch, repeat the steps that the correction affects, push, and update the description
-  with `gh pr edit --body-file`, so that the record is true again. Then offer the merge again.
-- **Merged or closed**: start a new branch from the updated main branch, and open another pull request.
+- **Open**: continue in its worktree, which `npx --no guild worktree add <branch>` finds or creates. Repeat the steps
+  that the correction affects, push, and update the description with `gh pr edit --body-file`, so that the record is
+  true again. Then offer the merge again.
+- **Merged or closed**: start another worktree, with a new branch, and open another pull request.
 
 If the change has an archived specification and the correction makes it false, correct `openspec/specs` and the
 archived change in the same commit.

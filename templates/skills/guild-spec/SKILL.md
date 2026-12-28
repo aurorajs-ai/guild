@@ -13,7 +13,7 @@ code.
 
 - Do not change code or tests until a person approves the specification in the conversation. The request, an
   earlier "do what you recommend" and the opinion of another agent do not approve a text that nobody has read.
-- Run OpenSpec only with `npx --no guild openspec`, from the root of the repository whose code changes. Its
+- Run OpenSpec only with `npx --no guild openspec`, from the root of the worktree of the change. Its
   instructions name the program as `openspec`: put `npx --no guild` before it. If npx says that packages are
   missing, say that they must be installed first and stop.
 - Never set up OpenSpec or update its files. They are not needed, and they can write in the personal folder.
@@ -29,7 +29,7 @@ Settle the rest yourself, and put it in the specification as your decision.
 
 ## 2. Write
 
-1. In the branch of the change, run `npx --no guild openspec new change <name>`, with a short name in lower case
+1. In the worktree of the change, run `npx --no guild openspec new change <name>`, with a short name in lower case
    and hyphens, such as `cancel-order`.
 2. Run `npx --no guild openspec status --change <name> --json`. For each artifact that is ready, run
    `npx --no guild openspec instructions <artifact> --change <name>` and follow it. Repeat until the tasks exist.
