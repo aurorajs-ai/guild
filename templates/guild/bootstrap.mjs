@@ -2,7 +2,7 @@
 // It has no dependencies, because it must explain a clone whose packages are not installed yet.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const LOCKFILES = {
@@ -31,9 +31,11 @@ function sessionStart() {
   try {
     const cwd = sessionFolder();
     const repository = repositoryOf(cwd);
-    // Only this folder counts: `npx --no guild` does not use the packages of a parent repository.
-    const guild = join(repository, 'node_modules', '@aurorajs.dev', 'guild');
-    if (!existsSync(join(guild, 'package.json'))) {
+    const guild = [repository, mainCheckoutOf(repository)]
+      .filter(Boolean)
+      .map((place) => join(place, 'node_modules', '@aurorajs.dev', 'guild'))
+      .find((place) => existsSync(join(place, 'package.json')));
+    if (!guild) {
       const lockfile = Object.keys(LOCKFILES).find((file) => existsSync(join(repository, file)));
       const command = lockfile ? LOCKFILES[lockfile] : 'npm install';
       return {
@@ -54,6 +56,20 @@ function sessionStart() {
   } catch (error) {
     return { message: `Guild could not check this project: ${error.message}` };
   }
+}
+
+/**
+ * The main checkout of a worktree that is inside it. `npx --no guild` looks for the packages in the folders above, so
+ * there both use the same ones. A clone inside another repository needs its own packages.
+ */
+function mainCheckoutOf(repository) {
+  const args = ['rev-parse', '--path-format=absolute', '--git-common-dir'];
+  const { stdout } = spawnSync('git', args, { cwd: repository, encoding: 'utf8', windowsHide: true });
+  const common = stdout?.trim();
+  if (!common || basename(common) !== '.git') return undefined;
+  const main = resolve(dirname(common));
+  const way = relative(main, repository);
+  return way !== '' && !way.startsWith('..') && !isAbsolute(way) ? main : undefined;
 }
 
 /** The variable of the project can name another checkout, so the input of the hook decides. */

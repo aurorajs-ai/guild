@@ -1,9 +1,10 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { git, revisionOf } from '../board/folder.js';
+import { bringBranch, git, revisionOf } from '../board/folder.js';
 import type { Output } from '../cli.js';
 import { reason, runProgram } from '../github.js';
 import { pathInside } from '../install/installation.js';
+import { followRemote } from '../main-checkout.js';
 import { findProject, repositoryOf } from '../profile/find.js';
 import { parseProfile, type Port, type Repository } from '../profile/parse.js';
 import { runCommand } from '../setup/run-command.js';
@@ -98,33 +99,18 @@ function bring(main: string, branch: string, mainBranch: string | null | undefin
     const known = mainBranch ?? defaultBranch(main);
     const heads = headsOf(main, [known, branch]);
     from = heads.has(branch) ? branch : known;
-    const head = heads.get(from);
-    if (head === undefined) throw new Error(`it has no branch "${from}"`);
-    fetch(main, from, head);
+    if (!heads.has(from)) throw new Error(`it has no branch "${from}"`);
+    const commit = bringBranch(main, from);
+    if (from === known) followRemote(main, known, commit);
   } catch (error) {
     throw new Error(`origin could not be read: ${(error as Error).message}`, { cause: error });
   }
   return from;
 }
 
-function fetch(main: string, branch: string, head: string): void {
-  const tracking = `refs/remotes/origin/${branch}`;
-  try {
-    git(main, 'fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${branch}:${tracking}`);
-  } catch (error) {
-    // Two processes cannot write it at the same time, and the other one brought the same commit.
-    if (revisionOf(main, tracking) !== head) throw error;
-  }
-}
-
-function headsOf(main: string, branches: readonly string[]): Map<string, string> {
+function headsOf(main: string, branches: readonly string[]): Set<string> {
   const heads = git(main, 'ls-remote', 'origin', ...branches.map((name) => `refs/heads/${name}`));
-  return new Map(
-    heads
-      .split(/\r?\n/)
-      .map((line) => line.split('\t'))
-      .map(([head = '', name = '']) => [name.slice('refs/heads/'.length), head]),
-  );
+  return new Set(heads.split(/\r?\n/).map((line) => line.replace(/^.*\trefs\/heads\//, '')));
 }
 
 function defaultBranch(main: string): string {

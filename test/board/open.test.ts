@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import { join } from 'node:path';
@@ -143,7 +143,8 @@ describe('the open board', { timeout: 60_000 }, () => {
     expect(notices[0]).toContain('t-1');
     const place = /in (.*)$/m.exec(notices[0]!)![1]!;
     expect(readFileSync(place, 'utf8')).toContain('Of Ana');
-    expect(git(ana, 'status', '--porcelain')).toBe('');
+    // As the person sees it, with the line endings of the machine.
+    expect(execFileSync('git', ['status', '--porcelain'], { cwd: ana, encoding: 'utf8' })).toBe('');
   });
 
   it('does not repeat a task that was archived here and changed there', () => {

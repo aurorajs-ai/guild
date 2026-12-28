@@ -133,13 +133,19 @@ After each fetch of the main branch, Guild runs `git merge --ff-only` in the mai
 refuses it when a changed file would be lost, and Guild then leaves it. So `backlog board`, `claude-workspace` and any
 program read the current tasks there, as in Catalyst.
 
+Git receives `--no-autostash` and `--no-overwrite-ignore`, because otherwise it could put changes of the person aside or
+replace a file that it ignores. The hooks of the project do not run. A version whose board would run a program does not
+arrive there, as it does not arrive at the folder of Guild. When the main checkout stays behind, the session receives the
+reason, and the command that was running goes on.
+
 `guild board` keeps its own folder. Writing in the main checkout, as the dispatcher of Catalyst does, would mix a change of
 the board with what a person has there, and a rebase could stop with a conflict.
 
 ### 9. Packages of Guild in a worktree
 
 In a project that is not of JavaScript, `worktree.prepare` does not install Guild. `npx` finds it in the main checkout, and
-`bootstrap.mjs` will look there too. A worktree with its own packages uses its own version.
+`bootstrap.mjs` looks there too. A worktree with its own packages uses its own version. Outside of the main checkout
+`npx` does not find it, so there `bootstrap.mjs` asks for the packages.
 
 ### 10. End of the work
 

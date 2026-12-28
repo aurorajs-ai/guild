@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { changedFiles, combine, idOf, type Entry, type Version } from './combine.js';
 import { withLock } from '../lock.js';
 import { boardFiles, boardFolder, git, hide, repair, revisionOf, RULES, runGit, scopeOf } from './folder.js';
+import { followRemote } from '../main-checkout.js';
 import { refusePrograms } from './programs.js';
 import { messageOf } from './run.js';
 import { CONFIG } from './settings.js';
@@ -171,6 +172,10 @@ export function syncOpenBoard(board: OpenBoard, moments: Moments = {}): Report {
         moments.pushed?.();
       }
       notices.push(...finish(board, pending));
+      // The board already has everything, so a main checkout that stays is not a problem of the board.
+      const main = join(path, '..', '..');
+      showRemote(main, branch, pending.commit);
+      followRemote(main, branch, pending.commit);
       return { shared: true, notices };
     }
   });
@@ -376,6 +381,18 @@ function contains(folder: string, commit: string, other: string): boolean {
     return git(folder, 'merge-base', other, commit).trim() === other;
   } catch {
     return false;
+  }
+}
+
+/** Without it, Git would say that the main checkout has commits that the remote does not have. */
+function showRemote(main: string, branch: string, commit: string): void {
+  const tracking = `refs/remotes/origin/${branch}`;
+  const known = revisionOf(main, tracking);
+  if (known === undefined || !contains(main, commit, known)) return;
+  try {
+    git(main, 'update-ref', tracking, commit, known);
+  } catch {
+    // A command has just moved it.
   }
 }
 

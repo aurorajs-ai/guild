@@ -6,7 +6,8 @@ import type { Developer } from './check/identity.js';
 import { pathInside } from './install/installation.js';
 import { findProject, repositoryOf } from './profile/find.js';
 import { missingValues } from './profile/missing.js';
-import { parseProfile, type Repository } from './profile/parse.js';
+import { parseProfile, type Port, type Repository } from './profile/parse.js';
+import { numberOf, portsOf } from './worktree/ports.js';
 
 /** Claude Code replaces a longer text with its beginning, and does not ask Claude to read the rest. */
 const LIMIT = 10_000;
@@ -29,7 +30,7 @@ export function sessionContext(
   const place = repositoryOf(root).main;
 
   const isGiven = ({ id }: { id: string }): boolean => !only || id === only;
-  const describe = ({ id, path, branch, commands }: Repository) => {
+  const describe = ({ id, path, branch, commands, ports }: Repository) => {
     const inside = path ? pathInside(path) : undefined;
     // In a worktree the files are not in the main checkout.
     const here = only !== undefined || inside === '.';
@@ -38,6 +39,7 @@ export function sessionContext(
       folder: here ? current : inside === undefined ? null : join(place, inside),
       branch: branch ?? null,
       commands: commands ?? null,
+      ports: portsHere(ports ?? null, here ? current : undefined),
     };
   };
 
@@ -59,7 +61,7 @@ export function sessionContext(
     (board
       ? ' "board" has the folder with the current tasks and those that the developer has in progress; the copies of ' +
         'the tasks in other folders are old, and "old" says why the current ones can also be. Tell the developer what ' +
-        '"notice" says.'
+        '"notice" says. "main" says why the main checkout does not have the last version of the main branch.'
       : '') +
     '\n\n' +
     stringify(values, { lineWidth: 0 });
@@ -76,4 +78,15 @@ export function sessionContext(
     (only ? `, and this repository is "${only}".` : '.') +
     (board?.tasks ? ` The current tasks are in ${board.tasks}.` : '')
   );
+}
+
+/** The ports of the checkout of the session, or the usual ones of a repository that is in another folder. */
+function portsHere(ports: Port[] | null, checkout: string | undefined): Port[] | null {
+  if (ports === null || checkout === undefined) return ports;
+  try {
+    return portsOf(numberOf(checkout, ports), ports);
+  } catch {
+    // Without a free number, `guild start` explains it. The others must not be used here.
+    return null;
+  }
 }

@@ -5,7 +5,7 @@ import { runGitHub, type GitHub } from '../github.js';
 import { findProject, repositoryOf } from '../profile/find.js';
 import { parseProfile } from '../profile/parse.js';
 import { boardFolder, timeLeft } from './folder.js';
-import { backlog, changeBoard, type Result } from './run.js';
+import { backlog, changeBoard, type ChangeOptions, type Result } from './run.js';
 import { settingsHere, settingsInMain } from './settings.js';
 import { branchOf, findTask, isStatus, tasksFolder, tasksIn, type Task } from './tasks.js';
 
@@ -50,7 +50,7 @@ export function startTask(name: string, folder: string, { developer, take, outpu
       if (result.code !== 0 && version && take) result = backlog([...args, '--take-over', version], place);
       return result.code === 0 ? said : result;
     },
-    output,
+    { output },
   );
 }
 
@@ -76,10 +76,12 @@ export interface SyncOptions {
   gh?: GitHub;
   /** Moment when it stops waiting for the remote and for GitHub, in milliseconds. */
   deadline?: number;
+  /** Receives why the main checkout is not current, or nothing when it is. */
+  onMain?: (problem: string | undefined) => void;
 }
 
 /** Brings the last version of the board and moves to Done the tasks whose pull request was merged. */
-export function syncTasks(folder: string, { output, gh = runGitHub, deadline }: SyncOptions): void {
+export function syncTasks(folder: string, { output, gh = runGitHub, deadline, onMain }: SyncOptions): void {
   const { branch } = boardFolder(folder);
   change(
     folder,
@@ -102,8 +104,7 @@ export function syncTasks(folder: string, { output, gh = runGitHub, deadline }: 
       }
       return { code: 0, out, err };
     },
-    output,
-    deadline,
+    { output, ...(deadline !== undefined && { deadline }), ...(onMain && { onMain }) },
   );
 }
 
@@ -128,8 +129,8 @@ function mergeOf(task: Task, pulls: readonly PullRequest[], main: string): strin
 }
 
 /** Runs an action that reads the tasks again in each attempt, so it never replaces what it did not see. */
-function change(folder: string, action: (place: string) => Result, output: Output, deadline?: number): void {
-  const code = changeBoard(folder, action, { output, rereads: true, ...(deadline !== undefined && { deadline }) });
+function change(folder: string, action: (place: string) => Result, options: ChangeOptions): void {
+  const code = changeBoard(folder, action, { ...options, rereads: true });
   if (code !== 0) throw new Error('Backlog.md did not make the change');
 }
 
@@ -140,6 +141,8 @@ export interface SessionBoard {
   inProgress?: { id: string; title: string }[];
   /** Why the version can be old. */
   old?: string;
+  /** Why the main checkout is not in the last version of the main branch. */
+  main?: string;
   /** What the developer must know, such as where the files of an interrupted command are. */
   notice?: string;
 }
@@ -169,7 +172,11 @@ export function boardForSession(
   let notice = '';
   try {
     const output = { out: () => {}, err: (text: string) => void (notice += text) };
-    syncTasks(folder, { output, gh, deadline });
+    const onMain = (problem: string | undefined): void => {
+      if (problem === undefined) delete found.main;
+      else found.main = problem;
+    };
+    syncTasks(folder, { output, gh, deadline, onMain });
   } catch (error) {
     found.old = (error as Error).message;
   }
