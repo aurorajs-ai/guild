@@ -79,6 +79,9 @@ enough. The state of the preparation is kept in the folder that Git has for that
 is the command that ended well, so another command in the profile prepares the worktree again. Its output appears only
 when it fails.
 
+When it fails, Claude changes no code, because the tests would prove nothing. The exception is the correction of that
+failure when a person asks for it. Otherwise nobody could correct a preparation that is broken in the main branch.
+
 ### 4. Ports are assigned, not calculated
 
 `ports` is a list of names and numbers, such as `{ name: API_PORT, port: 3000 }`. The names have only capital letters,

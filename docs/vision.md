@@ -67,9 +67,8 @@ request was merged, and move an abandoned In Progress task to Blocked.
 `systemd` and Windows Task Scheduler. Each machine runs only the tasks of its own developer. A person
 always decides the merge.
 
-**Worktrees (12).** Decided on 2026-12-27; until change 4 is built, the method asks only for a branch. The main checkout stays
-in the main branch. How a worktree is prepared and which ports it uses depend on the technology, so they are in the
-profile and `/guild-setup` studies them.
+**Worktrees (12).** Decided on 2026-12-27. The main checkout stays in the main branch. How a worktree is prepared and which
+ports it uses depend on the technology, so they are in the profile and `/guild-setup` studies them.
 
 **Windows (11).** Hooks and commands are written in Node, not Bash. No feature requires symbolic
 links. Tests run on the three systems.

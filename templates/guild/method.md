@@ -44,13 +44,14 @@ the alternative, and stop until a person of the project approves it in the conve
 the approval, unless the person says that they already know and accept it. Another agent never approves. If the list
 has no answer, say who must give it, and ask before you change the architecture.
 
-## 4. Work in a branch
+## 4. Work in a worktree
 
-Before the first change, of any size, create a branch from the main branch of the repository, with the name
-`task/<id>` if the change has a task, such as `task/t-12`. The request includes the commit, the push and the pull
-request, so do them without asking. Never commit to the main branch, and merge only with the yes that
-`guild-pull-request` asks for. Each repository has its branch and its pull request. A correction of the same request
-continues there until the merge. The files that a command of Guild or `/guild-setup` changes need none.
+Before the first change, of any size, run `npx --no guild worktree add <branch>` and enter the folder that it prints
+with `EnterWorktree` and its `path`. Do not ask: people and other sessions use the main checkout, so its branch and its
+changes stay as they are. If the command fails, change no code, unless a person asks you to correct that failure. The
+branch is `task/<id>` if there is a task, such as `task/t-12`. Each repository has its worktree and its pull request; if
+it is not the one of the session, do not enter: use complete paths. `npx --no guild start` runs the application with
+its ports. Commit, push and open the pull request without asking; `guild-pull-request` asks before a merge.
 
 ## 5. Write the test first when the behavior changes
 
@@ -73,8 +74,7 @@ with the command of the profile.
 ## Superpowers
 
 If Guild and Superpowers disagree, follow Guild.
-- `test-driven-development`: only when step 5 asks for a test.
+- `test-driven-development`: only when step 5 asks for a test. `using-git-worktrees`: step 4 replaces it.
 - `brainstorming`: only for a complex change, or when the person asks for it. Its result goes to the specification
   of `guild-spec`, not to a document of its own, so there is one approval.
 - `writing-plans`, `executing-plans`, `subagent-driven-development`: the tasks of the specification are the plan.
-- `using-git-worktrees`: only when the person asks for it. A branch is enough.

@@ -1,7 +1,7 @@
 ---
 name: guild-pull-request
 description: Verify a finished change for the last time, write its description with the record of Guild, open its pull request, and merge it if the person says yes. Use at the end of every change of any size, to update an open pull request after a correction, and when the person asks to merge it.
-allowed-tools: Bash(npx --no guild prune:*), Bash(npx --no guild board sync)
+allowed-tools: Bash(npx --no guild prune:*), Bash(npx --no guild board sync), Bash(npx --no guild worktree add:*)
 ---
 
 # Pull request
@@ -19,8 +19,9 @@ do not touch it: the record names it and you tell the person.
 
 ## 2. Write the description
 
-Write it in `project.language`, to a new file in the temporary folder, with the repository and the branch in its name,
-because another session can be writing its own. Leave that file there and do not mention it.
+Write it in `project.language`, to a new file in the temporary folder, with the repository, the branch and the last
+commit in its name, because another session can have left its own there. If the file exists, choose another name: never
+publish a text that you did not write now. Leave that file there and do not mention it.
 
 1. If the repository has a template, fill it in and keep its headings. Look for `pull_request_template.md`, in any
    case, in the root, `.github` and `docs`, and for the folder `.github/PULL_REQUEST_TEMPLATE`.
@@ -90,9 +91,10 @@ With a yes, read `merge.md`, beside this file, and follow it.
 
 If the person asks for a correction of the same request, look first at the state of the pull request.
 
-- **Open**: continue in its branch, repeat the steps that the correction affects, push, and update the description
-  with `gh pr edit --body-file`, so that the record is true again. Then offer the merge again.
-- **Merged or closed**: start a new branch from the updated main branch, and open another pull request.
+- **Open**: continue in its worktree, which `npx --no guild worktree add <branch>` finds or creates. Repeat the steps
+  that the correction affects, push, and update the description with `gh pr edit --body-file`, so that the record is
+  true again. Then offer the merge again.
+- **Merged or closed**: start another worktree, with a new branch, and open another pull request.
 
 If the change has an archived specification and the correction makes it false, correct `openspec/specs` and the
 archived change in the same commit.
