@@ -32,8 +32,8 @@ Each group is one pull request. A task that depends on the model is checked with
 
 ## 6. Method
 
-- [ ] 6.1 Change `method.md`, within 80 lines, and the skills `guild-task`, `guild-spec`, `guild-review` and `guild-pull-request`; verify in real sessions a minor change, a prepared task, two sessions at the same time, a correction of an open pull request, and the merge with its cleanup
-- [ ] 6.2 Write the study of the worktrees in `guild-setup`; verify in real sessions with one project of Angular, one of Java and one of Go, each scenario of `guided-setup`
+- [x] 6.1 Change `method.md`, within 80 lines, and the skills `guild-task`, `guild-spec`, `guild-review` and `guild-pull-request`; verify in real sessions a minor change, a prepared task, two sessions at the same time, a correction of an open pull request, and the merge with its cleanup
+- [x] 6.2 Write the study of the worktrees in `guild-setup`; verify in real sessions with one project of Angular, one of Java and one of Go, each scenario of `guided-setup`
 
 ## 7. Integration
 

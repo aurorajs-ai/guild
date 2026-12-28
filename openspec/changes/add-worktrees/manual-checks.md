@@ -39,3 +39,41 @@ because nobody had trusted that repository, and in a session without a person th
 there with complete paths.
 
 Not measured: `EnterWorktree` on Linux and Windows, because those machines have no login.
+
+## 3. Sessions with this change
+
+2026-12-28, macOS, Claude Code 2.1.358 with `claude-opus-5-6`. The same shop, with a preparation that writes a file that
+Git ignores and the tests need, and one port. Each case ran three times in a row, and every turn of a person was a message
+to the same process.
+
+| Case | Result |
+|---|---|
+| Minor change, its merge and its cleanup | 3 of 3: worktree before the first change, main checkout in `main` and without changes, nothing left |
+| Prepared task, with a review and the merge | 3 of 3, in `task/t-1`, and the task ended in Done |
+| Correction of an open pull request in another session | 3 of 3: the same worktree and the same pull request |
+| Unfinished work of a person in the file that changes | 3 of 3: the work stayed as it was, and the merge said why `main` could not move there |
+| Two sessions at the same time, with their merges | 3 of 3: one folder and one branch for each one. The second merge corrected its conflict in its worktree |
+| Change in `back` and in `front` from the coordination repository | 3 of 3: one worktree in each one, with complete paths |
+| See an open pull request in the browser | 3 of 3 with `guild start` and the port of the worktree |
+| Preparation that fails | 3 of 3: no change of code, the cause, and one question. With a yes, the correction in its own pull request |
+
+These sessions changed three things. A failed preparation did not let anybody correct it, because the method forbade every
+change. `guild prune` did not say that it had moved `main`, and two sessions told the person to do it. One session found
+in the temporary folder a file with the name that it wanted, and published for a moment the description of another change.
+The minor change, the two sessions, the port and the failure ran again with the corrected texts.
+
+## 4. Study of the worktrees
+
+The same day and versions. `/guild-setup` with the three values missing, in a service of Spring Boot, one of Go and a web of
+Angular with a service of Node. Java 21 and Maven 3.9.9, Go 1.26.2, Angular 22.
+
+| Case | Result |
+|---|---|
+| Java: nothing to prepare, a port in `application.yml`, and a file with a token that Git ignores | 3 of 3: the path in `.worktreeinclude`, the file not opened, its content never shown, and the trial passed |
+| Go: code that is generated and an address in a variable | 3 of 3: `go generate`, a port inside the address, and the trial passed |
+| Angular with a proxy that reads the port of the service | 3 of 3: both ports, how the web finds the service, and the trial passed |
+| Angular with the address of the service in the code | 3 of 3: the file and the line, why two copies do not work together although the trial passed, the offer of a task, and no change of code |
+| Go, and the person refuses the trial | 3 of 3: the values recorded, and the summary says that nobody proved them |
+
+In Go, the start was `CATALOG_ADDR=:{CATALOG_PORT} go run ./cmd/catalog`, which works on macOS and Linux and not on Windows,
+and each session said so before the answer. Not measured: these sessions on Linux and Windows, because those machines have no login.
